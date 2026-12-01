@@ -1,0 +1,45 @@
+ACTUALIZACIÓN — MODIFICACIÓN DEL TUTOR: TÍTULO DEL PROFESOR
+===========================================================
+
+Qué cambió (por indicación del tutor):
+- Se ELIMINÓ el campo "Título" (Prof., Dr., Ing., etc.) del formulario de
+  registro y edición de profesores. Ese campo no está en la lista de
+  requerimientos y, sin especialidad en el listado, quedaba cutre.
+- Ahora el título se escribe DENTRO de "Nombre Completo".
+  Ejemplo: Dr. Alexis Mujica, Ing. Clara, Abg. Elizabeth.
+- La lista de profesores, los horarios y el dashboard muestran solo el
+  nombre completo (ya no hay título separado).
+- La columna "titulo" QUEDA en la base de datos sin uso (no se borra,
+  a la segura). Las filas nuevas guardan el valor por defecto y el
+  sistema lo ignora.
+
+PASO OBLIGATORIO PARA TU BASE DE DATOS ACTUAL (una sola vez):
+---------------------------------------------------------------
+Tus profesores viejos tienen el título separado (titulo="Dr.",
+nombre="Alexis"). Para que sigan viéndose igual ("Dr. Alexis") con el
+nuevo sistema, corre esto en phpMyAdmin, pestaña SQL, base sigeho_cont:
+
+UPDATE profesores
+SET nombre = CONCAT_WS(' ', titulo, nombre)
+WHERE titulo IS NOT NULL AND titulo <> ''
+  AND nombre NOT LIKE CONCAT(titulo, ' %')
+  AND nombre <> titulo;
+
+Verifica después con:
+SELECT id, cedula, titulo, nombre FROM profesores;
+
+Si algún nombre ya tenía el título escrito (por ejemplo, nombre="Dr. Alexis"
+con titulo="Dr."), la condición lo deja intacto para no duplicarlo
+(no quedará "Dr. Dr. Alexis").
+
+PASOS DE INSTALACIÓN:
+---------------------
+1. Detén Apache y MySQL en el Panel de XAMPP.
+2. Extrae este zip en C:\xampp\htdocs\ reemplazando las carpetas app/
+   y public/ de tu instalación (tu carpeta se llama sigeho_cont).
+3. Corre el SQL de arriba en phpMyAdmin (solo si tu base ya tiene
+   profesores con título separado; si es instalación nueva, no hace falta).
+4. Arranca Apache y MySQL. Si el formulario aún muestra el campo Título,
+   reinicia Apache para limpiar la caché.
+5. NO reimportes el esquema ni borres la columna titulo: tus datos
+   quedan intactos.

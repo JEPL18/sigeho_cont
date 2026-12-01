@@ -1,0 +1,37 @@
+ACTUALIZACIÓN — PRIORIDAD 2, FASE 3: PRELACIONES (RF-03)
+=========================================================
+
+Qué cambió:
+- Cada materia ahora puede tener prelaciones: otras materias que se
+  deben aprobar antes. Se eligen con casillas en el formulario de la
+  materia (la materia que estás editando no aparece en su propia
+  lista, para que no pueda ser prelación de sí misma).
+- La lista de materias muestra una columna Prelaciones con los
+  nombres de las materias requeridas, o "—" si no tiene.
+- Reglas que el sistema impone (no son advertencias, bloquean):
+  1. Una materia NO puede ser prelación de sí misma.
+  2. NO se permiten ciclos: si A requiere a B, B no puede requerir
+     a A (ni por cadena: A→B→C→A también se rechaza).
+  3. NO se puede borrar una materia que es prelación de otra: el
+     sistema lo avisa y no la borra. Primero hay que quitarla de
+     las prelaciones de la otra materia.
+- Las prelaciones son solo registro y control: no cambian la creación
+  de horarios. El sistema arma horarios de profesores evitando choques
+  (profesor/aula/hora) y no tiene datos de estudiantes ni notas, así
+  que validar prelaciones por estudiante queda fuera de su alcance.
+
+PASO OBLIGATORIO PARA TU BASE DE DATOS ACTUAL (una sola vez):
+---------------------------------------------------------------
+Corre en phpMyAdmin, pestaña SQL, base sigeho_cont, el archivo
+sql/migracion_prelaciones.sql que viene en este zip. Crea la tabla
+materia_prelacion. Tus materias y demás datos quedan intactos.
+
+PASOS DE INSTALACIÓN:
+---------------------
+1. Detén Apache y MySQL en el Panel de XAMPP.
+2. Extrae este zip en C:\xampp\htdocs\ reemplazando las carpetas app/
+   y public/ y la carpeta sql/ de tu instalación (tu carpeta se
+   llama sigeho_cont).
+3. Corre la migración del paso anterior en phpMyAdmin.
+4. Arranca Apache y MySQL. Si algo se ve viejo, reinicia Apache.
+5. NO reimportes el esquema completo: perderías tus datos.

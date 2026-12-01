@@ -3,16 +3,39 @@ class Profesor {
     protected $conn;
     public function __construct($conn) { $this->conn = $conn; }
 
+    public static function descifrarDato($valor) {
+        if ($valor === null || $valor === '') return $valor;
+        $descifrado = descifrar_secreto($valor);
+        if ($descifrado === false || $descifrado === null || $descifrado === '') return $valor;
+        return $descifrado;
+    }
+
+    private function descifrarFila($fila) {
+        if ($fila === false || $fila === null) return $fila;
+        if (isset($fila['nombre'])) $fila['nombre'] = self::descifrarDato($fila['nombre']);
+        if (isset($fila['cedula'])) $fila['cedula'] = self::descifrarDato($fila['cedula']);
+        return $fila;
+    }
+
+    private function ordenarPorNombre(&$filas) {
+        usort($filas, function($a, $b) { return strcasecmp($a['nombre'], $b['nombre']); });
+    }
+
     public function all() {
-        $sql = "SELECT * FROM profesores ORDER BY nombre ASC";
-        return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $filas = $this->conn->query("SELECT * FROM profesores")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as $i => $fila) { $filas[$i] = $this->descifrarFila($fila); }
+        $this->ordenarPorNombre($filas);
+        return $filas;
     }
 
     public function filtrar($estado = '') {
         if ($estado === 'ACTIVO' || $estado === 'INACTIVO') {
-            $stmt = $this->conn->prepare("SELECT * FROM profesores WHERE estado = ? ORDER BY nombre ASC");
+            $stmt = $this->conn->prepare("SELECT * FROM profesores WHERE estado = ?");
             $stmt->execute([$estado]);
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($filas as $i => $fila) { $filas[$i] = $this->descifrarFila($fila); }
+            $this->ordenarPorNombre($filas);
+            return $filas;
         }
         return $this->all();
     }
@@ -20,37 +43,41 @@ class Profesor {
     public function find($id) {
         $stmt = $this->conn->prepare("SELECT * FROM profesores WHERE id = ?");
         $stmt->execute([$id]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $this->descifrarFila($stmt->fetch(PDO::FETCH_ASSOC));
     }
 
     public function catalogoActivos() {
-        return $this->conn->query("SELECT id, nombre FROM profesores WHERE estado = 'ACTIVO'")->fetchAll(PDO::FETCH_ASSOC);
+        $filas = $this->conn->query("SELECT id, nombre FROM profesores WHERE estado = 'ACTIVO'")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as $i => $fila) { $filas[$i] = $this->descifrarFila($fila); }
+        $this->ordenarPorNombre($filas);
+        return $filas;
     }
 
     public function catalogoTodos() {
-        return $this->conn->query("SELECT id, nombre FROM profesores")->fetchAll(PDO::FETCH_ASSOC);
+        $filas = $this->conn->query("SELECT id, nombre FROM profesores")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as $i => $fila) { $filas[$i] = $this->descifrarFila($fila); }
+        $this->ordenarPorNombre($filas);
+        return $filas;
     }
 
     public function existeCedula($cedula, $excluirId = null) {
-        if ($excluirId === null) {
-            $check = $this->conn->prepare("SELECT id FROM profesores WHERE cedula = ?");
-            $check->execute([$cedula]);
-        } else {
-            $check = $this->conn->prepare("SELECT id FROM profesores WHERE cedula = ? AND id != ?");
-            $check->execute([$cedula, $excluirId]);
+        $filas = $this->conn->query("SELECT id, cedula FROM profesores")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as $fila) {
+            if ($excluirId !== null && (int)$fila['id'] === (int)$excluirId) { continue; }
+            if (self::descifrarDato($fila['cedula']) === $cedula) { return true; }
         }
-        return $check->rowCount() > 0;
+        return false;
     }
 
     public function create($cedula, $nombre, $estado) {
         $stmt = $this->conn->prepare("INSERT INTO profesores (cedula, nombre, estado) VALUES (?, ?, ?)");
-        $stmt->execute([$cedula, $nombre, $estado]);
+        $stmt->execute([cifrar_secreto($cedula), cifrar_secreto($nombre), $estado]);
         return $this->conn->lastInsertId();
     }
 
     public function update($id, $cedula, $nombre, $estado) {
         $stmt = $this->conn->prepare("UPDATE profesores SET cedula=?, nombre=?, estado=? WHERE id=?");
-        $stmt->execute([$cedula, $nombre, $estado, $id]);
+        $stmt->execute([cifrar_secreto($cedula), cifrar_secreto($nombre), $estado, $id]);
     }
 
     public function delete($id) {

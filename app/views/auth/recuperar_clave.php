@@ -10,7 +10,9 @@
     <link rel="icon" href="<?php echo $baseUrl; ?>assets/img/logo_conta.jpeg" type="image/jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<?php if (!empty($turnstile)): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<?php endif; ?>
     <style>
         body {
             background: linear-gradient(135deg, #0a2a4d 0%, #1e5799 100%);
@@ -73,9 +75,11 @@
                         <input type="email" name="correo" class="form-control" placeholder="usuario@uptag.edu.ve" required>
                     </div>
                 </div>
+<?php if (!empty($turnstile)): ?>
                 <div class="mb-3 d-flex justify-content-center">
                     <div class="cf-turnstile" data-sitekey="0x4AAAAAAFsJzSyLkF189kmT"></div>
                 </div>
+<?php endif; ?>
                 <div class="d-grid">
                     <button type="submit" class="btn btn-primary rounded-3" style="background:#0a2a4d; border:none;">Verificar Correo</button>
                 </div>
@@ -89,7 +93,7 @@
 
                 <div class="mb-3">
                     <label class="form-label small fw-bold text-secondary">¿Fecha de cumpleaños?</label>
-                    <input type="text" name="r1" class="form-control" placeholder="Ej: 15-08-1990" required>
+                    <input type="date" name="r1" class="form-control" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label small fw-bold text-secondary">¿Nombre del colegio donde estudiaste?</label>
@@ -99,9 +103,11 @@
                     <label class="form-label small fw-bold text-secondary">¿Ciudad donde naciste?</label>
                     <input type="text" name="r3" class="form-control" placeholder="Escriba la respuesta" required>
                 </div>
+<?php if (!empty($turnstile)): ?>
                 <div class="mb-3 d-flex justify-content-center">
                     <div class="cf-turnstile" data-sitekey="0x4AAAAAAFsJzSyLkF189kmT"></div>
                 </div>
+<?php endif; ?>
                 <div class="d-grid">
                     <button type="submit" class="btn btn-primary rounded-3" style="background:#0a2a4d; border:none;">Validar Respuestas</button>
                 </div>
@@ -119,9 +125,18 @@
                         <input type="password" name="nueva_clave" class="form-control" placeholder="••••••••••••••••" required minlength="16">
                     </div>
                 </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">Confirmar Contraseña</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                        <input type="password" name="confirmar_clave" class="form-control" placeholder="••••••••••••••••" required minlength="16">
+                    </div>
+                </div>
+<?php if (!empty($turnstile)): ?>
                 <div class="mb-3 d-flex justify-content-center">
                     <div class="cf-turnstile" data-sitekey="0x4AAAAAAFsJzSyLkF189kmT"></div>
                 </div>
+<?php endif; ?>
                 <div class="d-grid">
                     <button type="submit" class="btn btn-success rounded-3 fw-bold">Guardar Nueva Contraseña</button>
                 </div>

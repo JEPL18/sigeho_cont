@@ -114,6 +114,7 @@ body {
     .card-header { display: none !important; }
     .card-body { padding: 0 !important; overflow: visible !important; }
     #contenido { height: auto !important; overflow: visible !important; padding: 0 !important; }
+    .table-responsive { overflow: visible !important; }
     thead th, .tabla-siace th, .tabla-siace td, .tabla-word th, .header-rojo, .header-oscuro, .columna-hora { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     /* Esta regla elimina la fecha y el enlace localhost del navegador */
     @page { size: landscape; margin: 0; } 
@@ -170,5 +171,52 @@ body {
     #sidebar.mostrar-movil {
         transform: translateX(0); /* Deslizar hacia adentro */
         box-shadow: 4px 0 10px rgba(0,0,0,0.2);
+    }
+}
+
+/* =========================================
+   5. PARCHE RESPONSIVE TOTAL (2026-11-22)
+   Solo pantallas angostas (max-width: 767.98px).
+   En escritorio no cambia nada.
+   ========================================= */
+@media (max-width: 767.98px) {
+    /* Encabezados de página (título + botones) y card-headers con
+       botones: que envuelvan en dos líneas en vez de desbordar.
+       Alcance: solo dentro de #contenido (la barra superior no se toca). */
+    #contenido .d-flex.justify-content-between.align-items-center {
+        flex-wrap: wrap;
+        row-gap: .5rem;
+    }
+    /* El grupo de botones del encabezado también envuelve */
+    #contenido .d-flex.justify-content-between.align-items-center .d-flex.gap-2 {
+        flex-wrap: wrap;
+    }
+    /* Botones Imprimir/Excel de los card-headers: que bajen a dos
+       líneas en vez de salirse de la tarjeta */
+    #contenido .card-header .btn-group {
+        flex-wrap: wrap;
+    }
+    /* Parrilla SIACE (dashboard, por profesor y reporte semanal):
+       ancho mínimo para que en pantallas angostas deslice legible
+       dentro de su contenedor en vez de aplastar las celdas */
+    .tabla-siace {
+        min-width: 600px;
+    }
+    /* Barra superior: que envuelva en dos líneas en vez de recortar
+       el título y el botón del usuario */
+    .top-navbar {
+        flex-wrap: wrap;
+        row-gap: .5rem;
+    }
+    .top-navbar .d-flex.align-items-center.gap-3,
+    .top-navbar .dropdown {
+        min-width: 0;
+    }
+    /* Nombre de usuario largo: se recorta con puntos suspensivos
+       en vez de salirse de la pantalla */
+    .top-navbar .dropdown-toggle {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 }

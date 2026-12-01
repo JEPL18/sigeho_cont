@@ -8,9 +8,9 @@ class Materia {
         return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function filtrar($trayecto = 0) {
+    public function filtrar($trayecto = -1) {
         $trayecto = (int)$trayecto;
-        if ($trayecto >= 1 && $trayecto <= 4) {
+        if ($trayecto >= 0 && $trayecto <= 4) {
             $stmt = $this->conn->prepare("SELECT * FROM materias WHERE trayecto = ? ORDER BY trayecto ASC, nombre ASC");
             $stmt->execute([$trayecto]);
             return $stmt->fetchAll(PDO::FETCH_ASSOC);

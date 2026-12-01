@@ -88,6 +88,309 @@ class HorarioController extends Controller {
         ]);
     }
 
+    public function reporteSemanal() {
+        $this->requireLogin();
+
+        $profesor = new Profesor($this->conn);
+        $horario  = new Horario($this->conn);
+        $config   = new Configuracion($this->conn);
+
+        $profesores = $profesor->catalogoTodos();
+        $profesor_seleccionado = isset($_GET['profesor_id']) ? (int)$_GET['profesor_id'] : null;
+        $turno_seleccionado = isset($_GET['turno']) ? strtoupper(trim($_GET['turno'])) : '';
+        if (!in_array($turno_seleccionado, ['', 'MATUTINO', 'VESPERTINO', 'NOCTURNO'], true)) {
+            $turno_seleccionado = '';
+        }
+        $periodo_seleccionado = isset($_GET['periodo']) ? (int)$_GET['periodo'] : 1;
+        if (!in_array($periodo_seleccionado, [1, 2], true)) {
+            $periodo_seleccionado = 1;
+        }
+
+        $fecha_inicio_lapso = $config->fechaInicioLapso();
+        $fecha_configurada = false;
+        $inicio_lapso = null;
+        if ($fecha_inicio_lapso && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha_inicio_lapso)) {
+            $partes = explode('-', $fecha_inicio_lapso);
+            if (checkdate((int)$partes[1], (int)$partes[2], (int)$partes[0])) {
+                $inicio_lapso = new DateTime($fecha_inicio_lapso);
+                $inicio_lapso->setTime(0, 0, 0);
+                $fecha_configurada = true;
+            }
+        }
+
+        $semana_actual = 1;
+        if ($fecha_configurada) {
+            $hoy = new DateTime();
+            $hoy->setTime(0, 0, 0);
+            if ($hoy >= $inicio_lapso) {
+                $semana_actual = floor($inicio_lapso->diff($hoy)->days / 7) + 1;
+                if ($semana_actual > 12) {
+                    $semana_actual = 12;
+                }
+            }
+        }
+
+        $semana_seleccionada = isset($_GET['semana']) ? (int)$_GET['semana'] : $semana_actual;
+        if ($semana_seleccionada < 1 || $semana_seleccionada > 12) {
+            $semana_seleccionada = $semana_actual;
+        }
+
+        $semanas = [];
+        $datos_profesor = null;
+
+        if ($profesor_seleccionado && $fecha_configurada) {
+            $datos_profesor = $profesor->find($profesor_seleccionado);
+
+            if ($datos_profesor) {
+                $filas = $horario->bloquesPorProfesor($profesor_seleccionado, $turno_seleccionado);
+
+                $cortes = [];
+                foreach ($filas as $row) {
+                    $cortes[$row['hora_inicio']] = true;
+                    $cortes[$row['hora_fin']] = true;
+                }
+                $cortes = array_keys($cortes);
+                sort($cortes, SORT_STRING);
+                $indice_corte = array_flip($cortes);
+
+                $segmentos = [];
+                for ($i = 0; $i + 1 < count($cortes); $i++) {
+                    $segmentos[] = [
+                        'inicio' => $cortes[$i],
+                        'fin'    => $cortes[$i + 1],
+                        'texto'  => strtolower(date("h:ia", strtotime($cortes[$i]))) . " -- " . strtolower(date("h:ia", strtotime($cortes[$i + 1]))),
+                    ];
+                }
+
+                $celdas = [];
+                $ocupadas = [];
+                foreach ($filas as $row) {
+                    $i0 = $indice_corte[$row['hora_inicio']] ?? null;
+                    $i1 = $indice_corte[$row['hora_fin']] ?? null;
+                    if ($i0 === null || $i1 === null || $i1 <= $i0) {
+                        continue;
+                    }
+                    $dia = $row['dia_semana'];
+                    if (isset($celdas[$i0][$dia]) || isset($ocupadas[$i0][$dia])) {
+                        continue;
+                    }
+                    $celdas[$i0][$dia] = ['rowspan' => $i1 - $i0, 'clase' => $row];
+                    for ($j = $i0 + 1; $j < $i1; $j++) {
+                        $ocupadas[$j][$dia] = true;
+                    }
+                }
+
+                $min_por_dia = [];
+                $min_total = 0;
+                foreach ($filas as $row) {
+                    $min = $this->aMinutos(substr($row['hora_fin'], 0, 5)) - $this->aMinutos(substr($row['hora_inicio'], 0, 5));
+                    if ($min === null || $min < 0) {
+                        continue;
+                    }
+                    $min_por_dia[$row['dia_semana']] = ($min_por_dia[$row['dia_semana']] ?? 0) + $min;
+                    $min_total += $min;
+                }
+                $horas_por_dia = [];
+                foreach ($min_por_dia as $dia => $min) {
+                    $horas_por_dia[$dia] = $this->formatearHoras($min);
+                }
+
+                $dias = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
+                $ultima = min($semana_seleccionada + $periodo_seleccionado - 1, 12);
+                for ($n = $semana_seleccionada; $n <= $ultima; $n++) {
+                    $lunes = clone $inicio_lapso;
+                    $lunes->modify('+' . (($n - 1) * 7) . ' days');
+                    $fechas = [];
+                    foreach ($dias as $k => $d) {
+                        $f = clone $lunes;
+                        $f->modify('+' . $k . ' days');
+                        $fechas[$d] = $f->format('d/m');
+                    }
+                    $sabado = clone $lunes;
+                    $sabado->modify('+5 days');
+                    $semanas[] = [
+                        'numero'        => $n,
+                        'inicio'        => $lunes->format('d/m/Y'),
+                        'fin'           => $sabado->format('d/m/Y'),
+                        'fechas'        => $fechas,
+                        'segmentos'     => $segmentos,
+                        'celdas'        => $celdas,
+                        'ocupadas'      => $ocupadas,
+                        'total_horas'   => $this->formatearHoras($min_total),
+                        'horas_por_dia' => $horas_por_dia,
+                        'total_clases'  => count($filas),
+                    ];
+                }
+            }
+        }
+
+        $this->render('horarios/reporte_semanal', [
+            'profesores'            => $profesores,
+            'profesor_seleccionado' => $profesor_seleccionado,
+            'turno_seleccionado'    => $turno_seleccionado,
+            'semana_seleccionada'   => $semana_seleccionada,
+            'periodo_seleccionado'  => $periodo_seleccionado,
+            'semana_actual'         => $semana_actual,
+            'fecha_configurada'     => $fecha_configurada,
+            'semanas'               => $semanas,
+            'datos_profesor'        => $datos_profesor,
+        ]);
+    }
+
+    public function reporteAula() {
+        $this->requireLogin();
+
+        $aula = new Aula($this->conn);
+        $horario  = new Horario($this->conn);
+        $config   = new Configuracion($this->conn);
+
+        $aulas = $aula->catalogoTodas();
+        $aula_seleccionada = isset($_GET['aula_id']) ? (int)$_GET['aula_id'] : null;
+        $turno_seleccionado = isset($_GET['turno']) ? strtoupper(trim($_GET['turno'])) : '';
+        if (!in_array($turno_seleccionado, ['', 'MATUTINO', 'VESPERTINO', 'NOCTURNO'], true)) {
+            $turno_seleccionado = '';
+        }
+        $periodo_seleccionado = isset($_GET['periodo']) ? (int)$_GET['periodo'] : 1;
+        if (!in_array($periodo_seleccionado, [1, 2], true)) {
+            $periodo_seleccionado = 1;
+        }
+
+        $fecha_inicio_lapso = $config->fechaInicioLapso();
+        $fecha_configurada = false;
+        $inicio_lapso = null;
+        if ($fecha_inicio_lapso && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha_inicio_lapso)) {
+            $partes = explode('-', $fecha_inicio_lapso);
+            if (checkdate((int)$partes[1], (int)$partes[2], (int)$partes[0])) {
+                $inicio_lapso = new DateTime($fecha_inicio_lapso);
+                $inicio_lapso->setTime(0, 0, 0);
+                $fecha_configurada = true;
+            }
+        }
+
+        $semana_actual = 1;
+        if ($fecha_configurada) {
+            $hoy = new DateTime();
+            $hoy->setTime(0, 0, 0);
+            if ($hoy >= $inicio_lapso) {
+                $semana_actual = floor($inicio_lapso->diff($hoy)->days / 7) + 1;
+                if ($semana_actual > 12) {
+                    $semana_actual = 12;
+                }
+            }
+        }
+
+        $semana_seleccionada = isset($_GET['semana']) ? (int)$_GET['semana'] : $semana_actual;
+        if ($semana_seleccionada < 1 || $semana_seleccionada > 12) {
+            $semana_seleccionada = $semana_actual;
+        }
+
+        $semanas = [];
+        $datos_aula = null;
+
+        if ($aula_seleccionada && $fecha_configurada) {
+            $datos_aula = $aula->find($aula_seleccionada);
+
+            if ($datos_aula) {
+                $filas = $horario->bloquesPorAula($aula_seleccionada, $turno_seleccionado);
+
+                $cortes = [];
+                foreach ($filas as $row) {
+                    $cortes[$row['hora_inicio']] = true;
+                    $cortes[$row['hora_fin']] = true;
+                }
+                $cortes = array_keys($cortes);
+                sort($cortes, SORT_STRING);
+                $indice_corte = array_flip($cortes);
+
+                $segmentos = [];
+                for ($i = 0; $i + 1 < count($cortes); $i++) {
+                    $segmentos[] = [
+                        'inicio' => $cortes[$i],
+                        'fin'    => $cortes[$i + 1],
+                        'texto'  => strtolower(date("h:ia", strtotime($cortes[$i]))) . " -- " . strtolower(date("h:ia", strtotime($cortes[$i + 1]))),
+                    ];
+                }
+
+                $celdas = [];
+                $ocupadas = [];
+                foreach ($filas as $row) {
+                    $i0 = $indice_corte[$row['hora_inicio']] ?? null;
+                    $i1 = $indice_corte[$row['hora_fin']] ?? null;
+                    if ($i0 === null || $i1 === null || $i1 <= $i0) {
+                        continue;
+                    }
+                    $dia = $row['dia_semana'];
+                    if (isset($celdas[$i0][$dia]) || isset($ocupadas[$i0][$dia])) {
+                        continue;
+                    }
+                    $celdas[$i0][$dia] = ['rowspan' => $i1 - $i0, 'clase' => $row];
+                    for ($j = $i0 + 1; $j < $i1; $j++) {
+                        $ocupadas[$j][$dia] = true;
+                    }
+                }
+
+                $min_por_dia = [];
+                $min_total = 0;
+                foreach ($filas as $row) {
+                    $min = $this->aMinutos(substr($row['hora_fin'], 0, 5)) - $this->aMinutos(substr($row['hora_inicio'], 0, 5));
+                    if ($min === null || $min < 0) {
+                        continue;
+                    }
+                    $min_por_dia[$row['dia_semana']] = ($min_por_dia[$row['dia_semana']] ?? 0) + $min;
+                    $min_total += $min;
+                }
+                $horas_por_dia = [];
+                foreach ($min_por_dia as $dia => $min) {
+                    $horas_por_dia[$dia] = $this->formatearHoras($min);
+                }
+
+                $dias = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
+                $ultima = min($semana_seleccionada + $periodo_seleccionado - 1, 12);
+                for ($n = $semana_seleccionada; $n <= $ultima; $n++) {
+                    $lunes = clone $inicio_lapso;
+                    $lunes->modify('+' . (($n - 1) * 7) . ' days');
+                    $fechas = [];
+                    foreach ($dias as $k => $d) {
+                        $f = clone $lunes;
+                        $f->modify('+' . $k . ' days');
+                        $fechas[$d] = $f->format('d/m');
+                    }
+                    $sabado = clone $lunes;
+                    $sabado->modify('+5 days');
+                    $semanas[] = [
+                        'numero'        => $n,
+                        'inicio'        => $lunes->format('d/m/Y'),
+                        'fin'           => $sabado->format('d/m/Y'),
+                        'fechas'        => $fechas,
+                        'segmentos'     => $segmentos,
+                        'celdas'        => $celdas,
+                        'ocupadas'      => $ocupadas,
+                        'total_horas'   => $this->formatearHoras($min_total),
+                        'horas_por_dia' => $horas_por_dia,
+                        'total_clases'  => count($filas),
+                    ];
+                }
+            }
+        }
+
+        $this->render('horarios/reporte_aula', [
+            'aulas'            => $aulas,
+            'aula_seleccionada' => $aula_seleccionada,
+            'turno_seleccionado'    => $turno_seleccionado,
+            'semana_seleccionada'   => $semana_seleccionada,
+            'periodo_seleccionado'  => $periodo_seleccionado,
+            'semana_actual'         => $semana_actual,
+            'fecha_configurada'     => $fecha_configurada,
+            'semanas'               => $semanas,
+            'datos_aula'        => $datos_aula,
+        ]);
+    }
+
+    private function formatearHoras($minutos) {
+        $horas = $minutos / 60;
+        return number_format($horas, ($minutos % 60 ? 1 : 0), ',', '.') . ' h';
+    }
+
     public function nuevo() {
         $this->requireAdmin('horarios');
 
@@ -110,8 +413,12 @@ class HorarioController extends Controller {
 
             if (empty($seccion_id) || empty($materia_id) || empty($profesor_id) || empty($aula_id) || empty($dia_semana) || empty($hora_inicio) || empty($hora_fin)) {
                 $error = "Todos los campos son obligatorios.";
+            } elseif ($this->aMinutos($hora_inicio) === null || $this->aMinutos($hora_fin) === null) {
+                $error = "Las horas deben tener formato válido (HH:MM, de 00:00 a 23:59).";
             } elseif ($hora_inicio >= $hora_fin) {
                 $error = "La hora de inicio debe ser anterior a la hora de fin.";
+            } elseif (!in_array($dia_semana, ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'], true)) {
+                $error = "El día de la semana no es válido.";
             } else {
                 try {
 
@@ -143,7 +450,7 @@ class HorarioController extends Controller {
                             $success = "Bloque de clase asignado correctamente.";
                         }
                     }
-                } catch(PDOException $e) { $error = "Error DB: " . $e->getMessage(); }
+                } catch(PDOException $e) { error_log("SIGEHO Horario: " . $e->getMessage()); $error = "No se pudo guardar el horario. Inténtalo de nuevo."; }
             }
         }
 
@@ -189,8 +496,12 @@ class HorarioController extends Controller {
 
             if (empty($seccion_id) || empty($materia_id) || empty($profesor_id) || empty($aula_id) || empty($dia_semana) || empty($hora_inicio) || empty($hora_fin)) {
                 $error = "Todos los campos son obligatorios.";
+            } elseif ($this->aMinutos($hora_inicio) === null || $this->aMinutos($hora_fin) === null) {
+                $error = "Las horas deben tener formato válido (HH:MM, de 00:00 a 23:59).";
             } elseif ($hora_inicio >= $hora_fin) {
                 $error = "La hora de inicio debe ser anterior a la hora de fin.";
+            } elseif (!in_array($dia_semana, ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'], true)) {
+                $error = "El día de la semana no es válido.";
             } else {
                 try {
                     $datos = $horario->validarRecursos($profesor_id, $aula_id, $seccion_id);
@@ -220,7 +531,7 @@ class HorarioController extends Controller {
                             $success = "Bloque de horario actualizado correctamente.";
                         }
                     }
-                } catch(PDOException $e) { $error = "Error DB: " . $e->getMessage(); }
+                } catch(PDOException $e) { error_log("SIGEHO Horario: " . $e->getMessage()); $error = "No se pudo guardar el horario. Inténtalo de nuevo."; }
             }
         }
 
@@ -325,7 +636,8 @@ class HorarioController extends Controller {
                             $this->redirect('horarios', ['msg' => 'horario_creado']);
                         }
                     } catch(PDOException $e) {
-                        $error = "Error al crear: " . $e->getMessage();
+                        error_log("SIGEHO Horario crear: " . $e->getMessage());
+                        $error = "No se pudo crear el horario. Inténtalo de nuevo.";
                     }
                 }
             } else {
@@ -390,7 +702,7 @@ class HorarioController extends Controller {
         header('Content-Type: application/json');
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            echo json_encode(['ok' => false, 'error' => 'Método no permitido.']);
+            echo json_encode(['ok' => false, 'error' => 'Método no permitido.', 'csrf_token' => csrf_token()]);
             exit;
         }
 
@@ -404,18 +716,18 @@ class HorarioController extends Controller {
         $datos = $id > 0 ? $horario->find($id) : null;
 
         if (!$datos) {
-            echo json_encode(['ok' => false, 'error' => 'Bloque no encontrado.']);
+            echo json_encode(['ok' => false, 'error' => 'Bloque no encontrado.', 'csrf_token' => csrf_token()]);
             exit;
         }
         if (!in_array($dia, $dias_validos, true) || $this->aMinutos($hi) === null) {
-            echo json_encode(['ok' => false, 'error' => 'Día u hora no válidos.']);
+            echo json_encode(['ok' => false, 'error' => 'Día u hora no válidos.', 'csrf_token' => csrf_token()]);
             exit;
         }
 
         $dur = $this->aMinutos(substr($datos['hora_fin'], 0, 5)) - $this->aMinutos(substr($datos['hora_inicio'], 0, 5));
         $hf_min = $this->aMinutos($hi) + $dur;
         if ($dur <= 0 || $hf_min >= 1440) {
-            echo json_encode(['ok' => false, 'error' => 'El bloque no cabe en ese horario.']);
+            echo json_encode(['ok' => false, 'error' => 'El bloque no cabe en ese horario.', 'csrf_token' => csrf_token()]);
             exit;
         }
         $hf = sprintf('%02d:%02d', intdiv($hf_min, 60), $hf_min % 60);
@@ -441,14 +753,15 @@ class HorarioController extends Controller {
                 } else {
                     $horario->update($id, $datos['seccion_id'], $datos['materia_id'], $datos['profesor_id'], $datos['aula_id'], $dia, $hi, $hf);
                     $this->bitacora("Movió horario ID " . $id . ": " . $datos['dia_semana'] . " " . substr($datos['hora_inicio'], 0, 5) . " a " . substr($datos['hora_fin'], 0, 5) . " -> " . $dia . " " . $hi . " a " . $hf);
-                    echo json_encode(['ok' => true]);
+                    echo json_encode(['ok' => true, 'csrf_token' => csrf_token()]);
                     exit;
                 }
             }
-            echo json_encode(['ok' => false, 'error' => $error]);
+            echo json_encode(['ok' => false, 'error' => $error, 'csrf_token' => csrf_token()]);
             exit;
         } catch(PDOException $e) {
-            echo json_encode(['ok' => false, 'error' => 'Error DB: ' . $e->getMessage()]);
+            error_log("SIGEHO Horario mover: " . $e->getMessage());
+            echo json_encode(['ok' => false, 'error' => 'No se pudo mover el horario. Inténtalo de nuevo.', 'csrf_token' => csrf_token()]);
             exit;
         }
     }

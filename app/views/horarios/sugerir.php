@@ -5,7 +5,7 @@
 
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
-        <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo $error; ?></div><?php endif; ?>
+        <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
 
         <p class="text-muted">Elige profesor, materia y sección. El sistema propone bloques libres cruzando la disponibilidad del profesor, la capacidad de las aulas y los horarios ya asignados. La sección es obligatoria porque el horario se crea para una sección real.</p>
         <form action="<?= $this->url('horarios/sugerir'); ?>" method="POST">

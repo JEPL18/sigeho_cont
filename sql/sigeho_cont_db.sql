@@ -52,7 +52,7 @@ INSERT INTO `aulas` (`id`, `codigo`, `capacidad`, `estado`) VALUES
 
 CREATE TABLE `bitacora` (
   `id` int(11) NOT NULL,
-  `usuario_id` int(11) NOT NULL,
+  `usuario_id` int(11) DEFAULT NULL,
   `accion` varchar(255) NOT NULL,
   `fecha` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -172,9 +172,9 @@ INSERT INTO `materias` (`id`, `codigo`, `nombre`, `trayecto`, `horas_semanales`)
 
 CREATE TABLE `profesores` (
   `id` int(11) NOT NULL,
-  `cedula` varchar(15) NOT NULL,
+  `cedula` varchar(255) NOT NULL,
   `titulo` varchar(20) DEFAULT 'Prof.',
-  `nombre` varchar(100) NOT NULL,
+  `nombre` varchar(255) NOT NULL,
   `max_horas` int(11) DEFAULT 5,
   `estado` varchar(20) NOT NULL DEFAULT 'ACTIVO'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

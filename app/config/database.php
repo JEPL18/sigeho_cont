@@ -50,9 +50,11 @@ function cifrar_secreto($texto_plano) {
 function descifrar_secreto($texto_cifrado) {
     if (empty($texto_cifrado)) return null;
 
-    $datos = base64_decode($texto_cifrado);
+    $datos = base64_decode($texto_cifrado, true);
     $metodo = 'aes-256-cbc';
     $iv_length = openssl_cipher_iv_length($metodo);
+
+    if ($datos === false || strlen($datos) <= $iv_length) return false;
 
     $iv = substr($datos, 0, $iv_length);
     $cifrado = substr($datos, $iv_length);

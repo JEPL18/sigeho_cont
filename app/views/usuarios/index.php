@@ -18,6 +18,21 @@
             <i class="bi bi-unlock-fill me-2"></i> El usuario ha sido desbloqueado y sus intentos reiniciados.
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar alerta"></button>
         </div>
+    <?php elseif($_GET['msg'] == 'bloqueado'): ?>
+        <div class="alert alert-success alert-dismissible fade show shadow-sm mb-4">
+            <i class="bi bi-lock-fill me-2"></i> El usuario ha sido bloqueado y no podrá entrar al sistema.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar alerta"></button>
+        </div>
+    <?php elseif($_GET['msg'] == 'error_ultimo_admin'): ?>
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm mb-4 text-dark">
+            <i class="bi bi-shield-exclamation me-2"></i> <strong>Acción denegada:</strong> No se puede bloquear al último administrador activo.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar alerta"></button>
+        </div>
+    <?php elseif($_GET['msg'] == 'error_bloqueo_propio'): ?>
+        <div class="alert alert-warning alert-dismissible fade show shadow-sm mb-4 text-dark">
+            <i class="bi bi-shield-exclamation me-2"></i> <strong>Acción denegada:</strong> No puedes bloquear tu propia cuenta.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar alerta"></button>
+        </div>
     <?php elseif($_GET['msg'] == 'error_uso'): ?>
         <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-4">
             <i class="bi bi-exclamation-triangle-fill me-2"></i> <strong>Error:</strong> No se pudo eliminar el usuario por dependencias en el sistema.
@@ -100,6 +115,8 @@
                                 <?php if($u['bloqueado'] == 1): ?>
                                     <!-- PUNTO 12: aria-label dinámico para el botón de desbloqueo -->
                                     <form method="POST" action="<?= $this->url('usuarios/desbloquear', ['id' => $u['id']]); ?>" class="btn btn-sm btn-outline-success" onclick="return confirm('¿Seguro que deseas restaurar el acceso a este usuario?');" title="Desbloquear Cuenta" aria-label="Desbloquear usuario <?php echo htmlspecialchars($u['nombre']); ?>" style="display:inline;"><?= csrf_field() ?><button type="submit"><i class="bi bi-unlock"></i></button></form>
+                                <?php elseif($u['id'] != $_SESSION['usuario_id']): ?>
+                                    <form method="POST" action="<?= $this->url('usuarios/bloquear', ['id' => $u['id']]); ?>" class="btn btn-sm btn-outline-warning" onclick="return confirm('¿Seguro que deseas bloquear el acceso a este usuario?');" title="Bloquear Cuenta" aria-label="Bloquear usuario <?php echo htmlspecialchars($u['nombre']); ?>" style="display:inline;"><?= csrf_field() ?><button type="submit"><i class="bi bi-lock"></i></button></form>
                                 <?php endif; ?>
 
                                 <?php if($u['id'] != $_SESSION['usuario_id']): ?>

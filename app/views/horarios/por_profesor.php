@@ -56,6 +56,7 @@
                 </h3>
             </div>
 
+            <div class="table-responsive">
             <table class="tabla-siace" id="tablaHorarioProfesor">
                 <tr>
                     <th style="width: 13%;">HORA</th>
@@ -96,6 +97,7 @@
                     <?php endforeach; ?>
                 <?php endif; ?>
             </table>
+            </div>
         </div>
     </div>
 

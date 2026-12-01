@@ -11,7 +11,9 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<?php if (!empty($turnstile)): ?>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<?php endif; ?>
     <style>
         /* Estilos CSS adaptados del login original */
         body {
@@ -122,9 +124,11 @@
                 </div>
             </div>
 
+<?php if (!empty($turnstile)): ?>
             <div class="mb-3 d-flex justify-content-center">
                 <div class="cf-turnstile" data-sitekey="0x4AAAAAAFsJzSyLkF189kmT"></div>
             </div>
+<?php endif; ?>
 
             <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-primary btn-login rounded-3">

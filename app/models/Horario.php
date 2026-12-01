@@ -18,6 +18,7 @@ class Horario {
                 ORDER BY h.dia_semana, h.hora_inicio ASC";
 
         $horarios = $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($horarios as $i => $h) { $horarios[$i]['profesor_nombre'] = Profesor::descifrarDato($h['profesor_nombre']); }
         usort($horarios, [self::class, 'ordenarDias']);
         return $horarios;
     }
@@ -56,6 +57,7 @@ class Horario {
         $stmt = $this->conn->prepare($sql);
         $stmt->execute($params);
         $horarios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($horarios as $i => $h) { $horarios[$i]['profesor_nombre'] = Profesor::descifrarDato($h['profesor_nombre']); }
         usort($horarios, [self::class, 'ordenarDias']);
         return $horarios;
     }
@@ -115,7 +117,7 @@ class Horario {
         $stmt_aula->execute($params);
         if ($stmt_aula->rowCount() > 0) {
             return [
-                'error'   => "<strong>¡Choque de Aula!</strong> Esa aula ya está reservada en ese horario.",
+                'error'   => "¡Choque de Aula! Esa aula ya está reservada en ese horario.",
                 'detalle' => "Choque de Aula: El aula ya está ocupada."
             ];
         }
@@ -127,9 +129,9 @@ class Horario {
         $stmt_prof->execute($params);
         if ($stmt_prof->rowCount() > 0) {
             if ($esEdicion) {
-                $error = "<strong>¡Choque de Docente!</strong> Este profesor ya imparte clases a esa hora.";
+                $error = "¡Choque de Docente! Este profesor ya imparte clases a esa hora.";
             } else {
-                $error = "<strong>¡Choque de Docente!</strong> Este profesor ya imparte clases a esa hora en otra aula o sección.";
+                $error = "¡Choque de Docente! Este profesor ya imparte clases a esa hora en otra aula o sección.";
             }
             return [
                 'error'   => $error,
@@ -144,9 +146,9 @@ class Horario {
         $stmt_sec->execute($params);
         if ($stmt_sec->rowCount() > 0) {
             if ($esEdicion) {
-                $error = "<strong>¡Choque de Sección!</strong> Los alumnos de esta sección ya tienen clase a esa hora.";
+                $error = "¡Choque de Sección! Los alumnos de esta sección ya tienen clase a esa hora.";
             } else {
-                $error = "<strong>¡Choque de Sección!</strong> Los alumnos de esta sección ya tienen otra materia asignada en esa hora.";
+                $error = "¡Choque de Sección! Los alumnos de esta sección ya tienen otra materia asignada en esa hora.";
             }
             return [
                 'error'   => $error,
@@ -177,7 +179,9 @@ class Horario {
         $sql_horario .= " ORDER BY h.hora_inicio ASC";
         $stmt = $this->conn->prepare($sql_horario);
         $stmt->execute(['sec_id' => $seccion_id]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as $i => $f) { $filas[$i]['profesor'] = Profesor::descifrarDato($f['profesor']); }
+        return $filas;
     }
 
     public function bloquesPorProfesor($profesor_id, $turno) {
@@ -200,6 +204,30 @@ class Horario {
         $stmt = $this->conn->prepare($sql_horario);
         $stmt->execute(['prof_id' => $profesor_id]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function bloquesPorAula($aula_id, $turno) {
+        $sql_horario = "SELECT h.*, m.nombre AS materia, s.codigo AS seccion, p.nombre AS profesor
+                        FROM horarios h
+                        INNER JOIN materias m ON h.materia_id = m.id
+                        INNER JOIN secciones s ON h.seccion_id = s.id
+                        INNER JOIN profesores p ON h.profesor_id = p.id
+                        WHERE h.aula_id = :aula_id ";
+
+        if ($turno == 'MATUTINO') {
+            $sql_horario .= " AND h.hora_inicio < '12:00:00' ";
+        } elseif ($turno == 'VESPERTINO') {
+            $sql_horario .= " AND h.hora_inicio >= '12:00:00' AND h.hora_inicio < '18:00:00' ";
+        } elseif ($turno == 'NOCTURNO') {
+            $sql_horario .= " AND h.hora_inicio >= '18:00:00' ";
+        }
+
+        $sql_horario .= " ORDER BY h.hora_inicio ASC";
+        $stmt = $this->conn->prepare($sql_horario);
+        $stmt->execute(['aula_id' => $aula_id]);
+        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($filas as $i => $f) { $filas[$i]['profesor'] = Profesor::descifrarDato($f['profesor']); }
+        return $filas;
     }
 
     private function turnoDe($hora_inicio) {

@@ -17,8 +17,8 @@ $form_action = $es_nuevo ? $this->url('usuarios/nuevo') : $this->url('usuarios/e
     <div class="col-md-8">
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
-                <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo $error; ?></div><?php endif; ?>
-                <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo $success; ?></div><?php endif; ?>
+                <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+                <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 
                 <form action="<?= $form_action; ?>" method="POST">
     <?= csrf_field() ?>
@@ -70,16 +70,22 @@ $form_action = $es_nuevo ? $this->url('usuarios/nuevo') : $this->url('usuarios/e
                         </div>
                     </div>
 
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Confirmar Contraseña</label>
+                            <input type="password" name="confirmar_password" class="form-control" placeholder="<?= $es_nuevo ? 'Repita la contraseña' : '(Repetir si cambia la contraseña)'; ?>" minlength="16" aria-label="Confirmar contraseña" <?= $es_nuevo ? 'required' : ''; ?>>
+                        </div>
+                    </div>
+
                     <h3 class="fw-bold text-danger border-bottom pb-2 mb-3"><i class="bi bi-shield-lock-fill"></i> Sistema de Recuperación (3 Pasos)</h3>
 
                     <div class="row mb-3 bg-light p-3 rounded align-items-center">
                         <div class="col-md-6">
                             <span class="fw-bold text-dark"><i class="bi bi-1-circle-fill text-danger me-1"></i> ¿Fecha de cumpleaños?</span>
-                            <?php if ($es_nuevo): ?><small class="d-block text-muted">(Ej: 15/04/1990)</small><?php endif; ?>
+                            <?php if (!$es_nuevo): ?><small class="d-block text-muted">(Dejar en blanco para no cambiar)</small><?php endif; ?>
                         </div>
                         <div class="col-md-6">
-                            <input type="text" name="respuesta_seguridad_1" class="form-control border-danger"
-                                   <?= $es_nuevo ? '' : 'placeholder="(Dejar en blanco para no cambiar)"'; ?>
+                            <input type="date" name="respuesta_seguridad_1" class="form-control border-danger"
                                    aria-label="<?= $es_nuevo ? 'Respuesta de fecha de cumpleaños' : 'Respuesta de seguridad 1'; ?>"
                                    <?= $es_nuevo ? 'required' : ''; ?>>
                         </div>

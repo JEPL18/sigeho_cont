@@ -22,8 +22,8 @@ $turnos = ['MATUTINO' => 'Matutino', 'VESPERTINO' => 'Vespertino', 'NOCTURNO' =>
     <div class="col-md-7">
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
-                <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo $error; ?></div><?php endif; ?>
-                <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo $success; ?></div><?php endif; ?>
+                <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+                <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 
                 <form action="<?= $form_action; ?>" method="POST">
     <?= csrf_field() ?>
@@ -63,6 +63,7 @@ $turnos = ['MATUTINO' => 'Matutino', 'VESPERTINO' => 'Vespertino', 'NOCTURNO' =>
 
                     <div class="mb-4">
                         <label class="form-label fw-bold">Disponibilidad (opcional: si no marcas nada, no se restringe)</label>
+                        <div class="table-responsive">
                         <table class="table table-sm table-bordered text-center align-middle mb-0">
                             <thead>
                                 <tr>
@@ -86,6 +87,7 @@ $turnos = ['MATUTINO' => 'Matutino', 'VESPERTINO' => 'Vespertino', 'NOCTURNO' =>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
+                        </div>
                     </div>
 
                     <div class="mb-4">

@@ -58,7 +58,7 @@
                     <option value="" disabled <?= !$seccion_seleccionada ? 'selected' : ''; ?>>Seleccione la sección...</option>
                     <?php foreach($secciones as $s): ?>
                         <option value="<?= $s['id']; ?>" <?= ($seccion_seleccionada == $s['id']) ? 'selected' : ''; ?>>
-                            TRAYECTO <?= $s['trayecto']; ?> - TRIM. <?= $s['trimestre']; ?> | <?= $s['codigo']; ?>
+                            TRAYECTO <?= $s['trayecto']; ?> - TRIM. <?= $s['trimestre']; ?> | <?= htmlspecialchars($s['codigo']); ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -86,7 +86,7 @@
             <p class="mb-0 fw-bold text-dark">Vista Previa de Impresión</p>
             <div class="btn-group">
                 <button class="btn btn-outline-danger btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir / Guardar PDF</button>
-                <button class="btn btn-success btn-sm" onclick="exportarExcel('tablaHorario', 'Horario_<?= $datos_seccion['codigo']; ?>')"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+                <button class="btn btn-success btn-sm" onclick="exportarExcel('tablaHorario', 'Horario_<?= htmlspecialchars(addslashes($datos_seccion['codigo']), ENT_QUOTES, 'UTF-8'); ?>')"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
             </div>
         </div>
 
@@ -154,7 +154,7 @@
                 var mensaje = document.getElementById('mensaje-mover');
                 var arrastrado = null;
                 function mostrar(texto, ok) {
-                    mensaje.innerHTML = texto;
+                    mensaje.textContent = texto;
                     mensaje.className = 'alert ' + (ok ? 'alert-success' : 'alert-danger');
                     mensaje.style.display = 'block';
                 }
@@ -199,6 +199,7 @@
                         fetch('<?= $this->url('horarios/mover'); ?>', { method: 'POST', body: datos })
                             .then(function(r) { return r.json(); })
                             .then(function(res) {
+                                if (res.csrf_token) { tokenEl.value = res.csrf_token; }
                                 if (res.ok) {
                                     mostrar('Bloque movido correctamente.', true);
                                     setTimeout(function() { location.reload(); }, 900);
@@ -252,6 +253,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-0">
+        <div class="table-responsive">
         <table class="table table-striped table-hover mb-0" style="font-size: 0.85rem;">
             <thead class="table-dark sticky-top">
                 <tr>
@@ -276,6 +278,7 @@
                 <?php endif; ?>
             </tbody>
         </table>
+        </div>
       </div>
       <div class="modal-footer bg-light d-flex justify-content-between">
         <?php if(strtolower($_SESSION['rol']) == 'administrador'): ?>

@@ -40,8 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $token_enviado = $_POST['csrf_token'] ?? '';
     if (!is_string($token_enviado) || !hash_equals($_SESSION['csrf_token'], $token_enviado)) {
         http_response_code(403);
-        die('Sesión expirada o solicitud no válida. Vuelve atrás y envía el formulario de nuevo.');
+        die('Sesión expirada o solicitud no válida. Recarga la página y envía el formulario de nuevo.');
     }
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 spl_autoload_register(function ($class) {

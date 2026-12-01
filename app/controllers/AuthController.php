@@ -2,6 +2,7 @@
 require_once APP_PATH . '/libs/GoogleAuthenticator.php';
 require_once APP_PATH . '/libs/Correo.php';
 require_once APP_PATH . '/libs/Turnstile.php';
+require_once APP_PATH . '/libs/CodigoQR.php';
 
 class AuthController extends Controller {
 
@@ -26,7 +27,7 @@ class AuthController extends Controller {
                 $error = "Demasiados intentos desde esta dirección. Espera $esperaIp segundos e inténtalo de nuevo.";
             } elseif (!Turnstile::configurado()) {
                 $error = "Verificación de seguridad no configurada en el servidor. Contacte al administrador.";
-            } elseif (!Turnstile::verificar(isset($_POST['cf-turnstile-response']) ? $_POST['cf-turnstile-response'] : '', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null)) {
+            } elseif (Turnstile::activado() && !Turnstile::verificar(isset($_POST['cf-turnstile-response']) ? $_POST['cf-turnstile-response'] : '', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null)) {
                 $error = "Verificación de seguridad fallida. Inténtalo de nuevo.";
             } elseif (empty($correo) || empty($password)) {
                 $error = "Por favor, ingresa tu correo y contraseña.";
@@ -38,7 +39,7 @@ class AuthController extends Controller {
                     if ($user) {
 
                         if ($user['bloqueado'] == 1) {
-                            $error = "Cuenta bloqueada por seguridad tras 3 intentos fallidos. Contacte al soporte técnico.";
+                            $error = "Cuenta bloqueada por seguridad tras 3 intentos fallidos. Un administrador debe desbloquearla en Gestión de Usuarios.";
                         } else {
                             if (password_verify($password, $user['password'])) {
 
@@ -85,16 +86,17 @@ class AuthController extends Controller {
                         }
                     } else {
                         if ($ip !== '') { $intentosIp->registrarFallo($ip); }
-                        $error = "El correo no está registrado en el sistema.";
+                        $error = "Correo o contraseña incorrectos.";
                     }
                 } catch(PDOException $e) {
-                    $error = "Error de conexión: " . $e->getMessage();
+                    error_log("SIGEHO Login: " . $e->getMessage());
+                    $error = "Error de conexión. Inténtalo de nuevo más tarde.";
                 }
             }
         }
 
         $msg = isset($_GET['msg']) ? $_GET['msg'] : '';
-        $this->renderPage('auth/login', ['error' => $error, 'msg' => $msg]);
+        $this->renderPage('auth/login', ['error' => $error, 'msg' => $msg, 'turnstile' => Turnstile::activado()]);
     }
 
     
@@ -130,7 +132,7 @@ class AuthController extends Controller {
 
                 $this->redirect('dashboard');
             } else {
-                $error = "Código incorrecto o expirado. Verifique su aplicación.";
+                $error = "Código 2FA incorrecto o expirado.";
             }
         }
 
@@ -181,7 +183,7 @@ class AuthController extends Controller {
         $protocolo = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
         $imagen = $protocolo . '://' . $_SERVER['HTTP_HOST'] . BASE_URL . 'assets/img/logo_conta.jpeg';
         $otpauth = 'otpauth://totp/SIGEHO-CONT:' . $user['correo'] . '?secret=' . $secret . '&issuer=SIGEHO-CONT&image=' . urlencode($imagen);
-        $qrCodeUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=' . urlencode($otpauth);
+        $qrCodeUrl = generar_qr_svg($otpauth);
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             if (isset($_POST['activar_2fa'])) {
@@ -199,7 +201,7 @@ class AuthController extends Controller {
                     $user['2fa_activo'] = 1;
                     unset($_SESSION['temp_2fa_secret']);
                 } else {
-                    $error = "El código ingresado es incorrecto o ha expirado. Inténtalo de nuevo.";
+                    $error = "Código 2FA incorrecto o expirado.";
                 }
             }
 
@@ -207,7 +209,7 @@ class AuthController extends Controller {
                 $codigo_ingresado = trim($_POST['codigo'] ?? '');
 
                 if (empty($codigo_ingresado) || !$ga->verifyCode($secret, $codigo_ingresado, 2)) {
-                    $error = "Código 2FA incorrecto o expirado. No se desactivó el 2FA.";
+                    $error = "Código 2FA incorrecto o expirado.";
                 } else {
                     $usuario->desactivar2fa($_SESSION['usuario_id']);
 
@@ -236,11 +238,19 @@ class AuthController extends Controller {
         $step = 1;
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+            $intentosIp = new IntentoIp($this->conn);
+            $esperaIp = ($ip !== '') ? $intentosIp->esperaRestante($ip) : 0;
+            if ($esperaIp > 0) {
+                $error = "Demasiados intentos desde esta dirección. Espera $esperaIp segundos e inténtalo de nuevo.";
+                $this->renderPage('auth/recuperar_clave', ['error' => $error, 'step' => 1, 'turnstile' => Turnstile::activado()]);
+                return;
+            }
             $turnstileOk = true;
             if (!Turnstile::configurado()) {
                 $error = "Verificación de seguridad no configurada en el servidor. Contacte al administrador.";
                 $turnstileOk = false;
-            } elseif (!Turnstile::verificar(isset($_POST['cf-turnstile-response']) ? $_POST['cf-turnstile-response'] : '', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null)) {
+            } elseif (Turnstile::activado() && !Turnstile::verificar(isset($_POST['cf-turnstile-response']) ? $_POST['cf-turnstile-response'] : '', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null)) {
                 $error = "Verificación de seguridad fallida. Inténtalo de nuevo.";
                 if (isset($_POST['action']) && $_POST['action'] == 'verificar_respuestas') {
                     $step = 2;
@@ -258,6 +268,7 @@ class AuthController extends Controller {
                         $_SESSION['reset_email'] = $correo;
                         $step = 2;
                     } else {
+                        if ($ip !== '') { $intentosIp->registrarFallo($ip); }
                         $error = "No existe ninguna cuenta vinculada a este correo institucional.";
                     }
                 }
@@ -269,9 +280,11 @@ class AuthController extends Controller {
                     $correo = $_SESSION['reset_email'];
 
                     if ($usuario->verificarRespuestasSeguridad($correo, $r1, $r2, $r3)) {
+                        if ($ip !== '') { $intentosIp->limpiar($ip); }
                         $_SESSION['reset_autorizado'] = true;
                         $step = 3;
                     } else {
+                        if ($ip !== '') { $intentosIp->registrarFallo($ip); }
                         $error = "Respuestas incorrectas. Verifique la ortografía e intente nuevamente.";
                         $step = 2;
                     }
@@ -280,9 +293,13 @@ class AuthController extends Controller {
                 elseif ($_POST['action'] == 'actualizar_clave') {
                     if (isset($_SESSION['reset_autorizado']) && $_SESSION['reset_autorizado'] === true) {
                         $nueva_clave = $_POST['nueva_clave'];
+                        $confirmar_clave = isset($_POST['confirmar_clave']) ? $_POST['confirmar_clave'] : '';
 
                         if (strlen($nueva_clave) < 16) {
                             $error = "Por políticas de seguridad (ENISA), la contraseña debe tener al menos 16 caracteres.";
+                            $step = 3;
+                        } elseif ($nueva_clave !== $confirmar_clave) {
+                            $error = "Las contraseñas no coinciden.";
                             $step = 3;
                         } else {
                             $pass_hash = password_hash($nueva_clave, PASSWORD_DEFAULT);
@@ -300,19 +317,28 @@ class AuthController extends Controller {
             }
         }
 
-        $this->renderPage('auth/recuperar_clave', ['error' => $error, 'step' => $step]);
+        $this->renderPage('auth/recuperar_clave', ['error' => $error, 'step' => $step, 'turnstile' => Turnstile::activado()]);
     }
 
     public function solicitarRecuperacion() {
         $mensaje = '';
         $error = '';
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $turnstileConfigurado = Turnstile::configurado();
-            if (!$turnstileConfigurado || !Turnstile::verificar(isset($_POST['cf-turnstile-response']) ? $_POST['cf-turnstile-response'] : '', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null)) {
-                $error = $turnstileConfigurado ? 'Verificación de seguridad fallida. Inténtalo de nuevo.' : 'Verificación de seguridad no configurada en el servidor. Contacte al administrador.';
-                $this->renderPage('auth/solicitar_recuperacion', ['mensaje' => '', 'error' => $error]);
+            $ip = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '';
+            $intentosIp = new IntentoIp($this->conn);
+            $esperaIp = ($ip !== '') ? $intentosIp->esperaRestante($ip) : 0;
+            if ($esperaIp > 0) {
+                $error = "Demasiados intentos desde esta dirección. Espera $esperaIp segundos e inténtalo de nuevo.";
+                $this->renderPage('auth/solicitar_recuperacion', ['mensaje' => '', 'error' => $error, 'turnstile' => Turnstile::activado()]);
                 return;
             }
+            $turnstileConfigurado = Turnstile::configurado();
+            if (!$turnstileConfigurado || (Turnstile::activado() && !Turnstile::verificar(isset($_POST['cf-turnstile-response']) ? $_POST['cf-turnstile-response'] : '', isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : null))) {
+                $error = $turnstileConfigurado ? 'Verificación de seguridad fallida. Inténtalo de nuevo.' : 'Verificación de seguridad no configurada en el servidor. Contacte al administrador.';
+                $this->renderPage('auth/solicitar_recuperacion', ['mensaje' => '', 'error' => $error, 'turnstile' => Turnstile::activado()]);
+                return;
+            }
+            if ($ip !== '') { $intentosIp->registrarFallo($ip); }
             $correo = trim(strtolower($_POST['correo'] ?? ''));
             $usuario = new Usuario($this->conn);
             $tokens = new TokenRecuperacion($this->conn);
@@ -350,7 +376,7 @@ class AuthController extends Controller {
             }
             $mensaje = 'Si el correo está registrado, recibirás un enlace para restablecer tu contraseña.';
         }
-        $this->renderPage('auth/solicitar_recuperacion', ['mensaje' => $mensaje, 'error' => $error]);
+        $this->renderPage('auth/solicitar_recuperacion', ['mensaje' => $mensaje, 'error' => $error, 'turnstile' => Turnstile::activado()]);
     }
 
     public function restablecer() {

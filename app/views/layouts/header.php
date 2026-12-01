@@ -30,7 +30,7 @@ if (isset($conn)) {
                 }
             }
         }
-    } catch(PDOException $e) {
+    } catch (Exception $e) {
 
     }
 }
@@ -149,7 +149,7 @@ if (isset($conn)) {
             </div>
 
             <div class="d-flex align-items-center gap-3">
-                <span class="badge bg-light text-dark border p-2 shadow-sm d-none d-md-inline">
+                <span class="badge bg-light text-dark border p-2 shadow-sm d-none d-lg-inline">
                     ( Lapso Académico Actual: <span class="text-danger"><?php echo $semana_texto; ?></span> )
                 </span>
                 <div class="dropdown">

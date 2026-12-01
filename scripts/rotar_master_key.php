@@ -33,6 +33,8 @@ if ($clave_vieja === $clave_nueva) {
 
 require "$root/app/config/database.php";
 
+$conn->exec("ALTER TABLE bitacora MODIFY usuario_id INT DEFAULT NULL");
+
 function descifrar_con_clave($texto_cifrado, $clave) {
     if (empty($texto_cifrado)) {
         return null;
@@ -118,4 +120,11 @@ try {
 }
 
 echo "Migración COMPLETA: " . count($migrados) . " usuario(s) migrados.\n";
+try {
+    require_once "$root/app/models/Bitacora.php";
+    (new Bitacora($conn))->registrar(null, "Rotación de clave maestra por consola: " . count($migrados) . " usuario(s) migrados.");
+    echo "Registrado en bitácora.\n";
+} catch (Exception $e) {
+    echo "Aviso: no se pudo registrar en bitácora.\n";
+}
 echo "Ahora reemplace app/config/master_key.php por app/config/master_key_nueva.php y reinicie Apache.\n";

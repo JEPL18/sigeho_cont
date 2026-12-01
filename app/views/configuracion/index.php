@@ -5,8 +5,8 @@
     <a href="<?= $this->url('dashboard'); ?>" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Volver al Inicio</a>
 </div>
 
-<?php if($error): ?><div class="alert alert-danger shadow-sm"><i class="bi bi-exclamation-triangle-fill me-2"></i> <?php echo $error; ?></div><?php endif; ?>
-<?php if($success): ?><div class="alert alert-success shadow-sm"><i class="bi bi-check-circle-fill me-2"></i> <?php echo $success; ?></div><?php endif; ?>
+<?php if($error): ?><div class="alert alert-danger shadow-sm"><i class="bi bi-exclamation-triangle-fill me-2"></i> <?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+<?php if($success): ?><div class="alert alert-success shadow-sm"><i class="bi bi-check-circle-fill me-2"></i> <?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 
 <div class="row">
     <!-- TARJETA 1: LAPSO ACADÉMICO -->
@@ -23,7 +23,7 @@
                     <input type="hidden" name="accion" value="guardar_fecha">
                     <div class="mb-4">
                         <label class="form-label fw-bold text-dark">Fecha de Inicio del Lapso Actual</label>
-                        <input type="date" name="fecha_inicio_lapso" class="form-control border-secondary" value="<?php echo $fecha_actual; ?>" required>
+                        <input type="date" name="fecha_inicio_lapso" class="form-control border-secondary" value="<?php echo htmlspecialchars($fecha_actual); ?>" required>
                     </div>
                     <button type="submit" class="btn btn-danger w-100 fw-bold" style="background-color: #8B1A1A;">
                         <i class="bi bi-save me-1"></i> Actualizar Fecha

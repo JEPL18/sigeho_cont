@@ -5,7 +5,7 @@
 
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
-        <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo $error; ?></div><?php endif; ?>
+        <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
 
         <?php if($sugerencia === null): ?>
         <p class="text-muted">Indica la matrícula proyectada y la capacidad por sección. El sistema calcula cuántas secciones hacen falta y cómo repartir los alumnos.</p>
@@ -18,7 +18,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-bold">Capacidad por sección (alumnos)</label>
-                    <input type="number" name="capacidad" class="form-control" min="1" value="<?= $capacidad > 0 ? $capacidad : ''; ?>" aria-label="Capacidad por sección">
+                    <input type="number" name="capacidad" class="form-control" min="1" max="100" value="<?= $capacidad > 0 ? $capacidad : ''; ?>" aria-label="Capacidad por sección">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-bold">O usa la capacidad de un aula</label>
@@ -48,7 +48,8 @@
                 <div class="col-md-4">
                     <label class="form-label fw-bold">Trayecto</label>
                     <select name="trayecto" class="form-select" aria-label="Trayecto de las secciones" required>
-                        <option value="" disabled <?= $trayecto <= 0 ? 'selected' : ''; ?>>Seleccione...</option>
+                        <option value="" disabled <?= $trayecto < 0 ? 'selected' : ''; ?>>Seleccione...</option>
+                        <option value="0" <?= $trayecto == 0 ? 'selected' : ''; ?>>Trayecto Inicial</option>
                         <?php for ($t = 1; $t <= 4; $t++): ?>
                             <option value="<?= $t; ?>" <?= $trayecto == $t ? 'selected' : ''; ?>>Trayecto <?= $t; ?></option>
                         <?php endfor; ?>

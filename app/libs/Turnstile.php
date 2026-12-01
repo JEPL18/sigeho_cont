@@ -11,7 +11,13 @@ class Turnstile {
             error_log('Turnstile: configuración inválida.');
             return false;
         }
-        if (!is_array($config) || empty($config['clave_secreta'])) {
+        if (!is_array($config)) {
+            return false;
+        }
+        if (isset($config['activado']) && $config['activado'] === false) {
+            return $config;
+        }
+        if (empty($config['clave_secreta'])) {
             return false;
         }
         return $config;
@@ -19,6 +25,14 @@ class Turnstile {
 
     public static function configurado() {
         return self::config() !== false;
+    }
+
+    public static function activado() {
+        $config = self::config();
+        if ($config === false) {
+            return false;
+        }
+        return !isset($config['activado']) || $config['activado'] !== false;
     }
 
     public static function verificar($token, $ip = null) {
