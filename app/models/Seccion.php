@@ -8,12 +8,12 @@ class Seccion {
         return $this->conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function filtrar($trayecto = 0, $trimestre = 0) {
+    public function filtrar($trayecto = -1, $trimestre = 0) {
         $trayecto = (int)$trayecto;
         $trimestre = (int)$trimestre;
         $cond = [];
         $params = [];
-        if ($trayecto >= 1 && $trayecto <= 4) { $cond[] = "trayecto = ?"; $params[] = $trayecto; }
+        if ($trayecto >= 0 && $trayecto <= 4) { $cond[] = "trayecto = ?"; $params[] = $trayecto; }
         if ($trimestre >= 1 && $trimestre <= 3) { $cond[] = "trimestre = ?"; $params[] = $trimestre; }
         if (empty($cond)) {
             return $this->all();

@@ -17,8 +17,8 @@ $form_action = $es_nuevo ? $this->url('secciones/nuevo') : $this->url('secciones
     <div class="col-md-6">
         <div class="card shadow-sm border-0">
             <div class="card-body p-4">
-                <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo $error; ?></div><?php endif; ?>
-                <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo $success; ?></div><?php endif; ?>
+                <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+                <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 
                 <form action="<?= $form_action; ?>" method="POST">
     <?= csrf_field() ?>
@@ -55,7 +55,7 @@ $form_action = $es_nuevo ? $this->url('secciones/nuevo') : $this->url('secciones
                             <!-- PUNTO 13: CLASE solo-numeros AÑADIDA -->
                             <input type="number" name="cantidad_alumnos" class="form-control solo-numeros"
                                    value="<?= $es_nuevo ? '' : $datos['cantidad_alumnos']; ?>"
-                                   min="1" <?= $es_nuevo ? 'placeholder="Alumnos"' : ''; ?>
+                                   min="1" max="100" <?= $es_nuevo ? 'placeholder="Alumnos"' : ''; ?>
                                    aria-label="<?= $es_nuevo ? 'Ingresar cantidad de alumnos' : 'Editar cantidad de alumnos'; ?>" required>
                         </div>
                     </div>

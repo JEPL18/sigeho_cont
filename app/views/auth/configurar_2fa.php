@@ -10,8 +10,8 @@
         <div class="card shadow-sm border-0">
             <div class="card-body p-4 text-center">
 
-                <?php if($error): ?><div class="alert alert-danger shadow-sm"><i class="bi bi-exclamation-triangle-fill"></i> <?php echo $error; ?></div><?php endif; ?>
-                <?php if($success): ?><div class="alert alert-success shadow-sm"><i class="bi bi-check-circle-fill"></i> <?php echo $success; ?></div><?php endif; ?>
+                <?php if($error): ?><div class="alert alert-danger shadow-sm"><i class="bi bi-exclamation-triangle-fill"></i> <?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+                <?php if($success): ?><div class="alert alert-success shadow-sm"><i class="bi bi-check-circle-fill"></i> <?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 
                 <?php if($user['2fa_activo'] == 1): ?>
                     <!-- VISTA SI YA TIENE 2FA ACTIVADO -->
@@ -36,7 +36,7 @@
                     <p class="text-muted small mb-4">Abre tu aplicación de autenticación (Google Authenticator, Authy, Proton Pass) y escanea este Código QR.</p>
 
                     <div class="p-3 bg-light d-inline-block rounded border mb-3">
-                        <img src="<?php echo $qrCodeUrl; ?>" alt="Código QR 2FA">
+                        <img src="<?php echo $qrCodeUrl; ?>" alt="Código QR 2FA" width="250" height="250">
                     </div>
 
                     <p class="text-muted small mb-4">Si no puedes escanearlo, ingresa esta clave manual:<br> <strong class="fs-5 text-primary tracking-widest"><?php echo htmlspecialchars($secret); ?></strong></p>

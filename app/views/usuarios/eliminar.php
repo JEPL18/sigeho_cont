@@ -16,7 +16,7 @@
                 <p class="text-danger fw-bold mb-4">Por motivos de seguridad extrema, autentica tu identidad para confirmar esta acción:</p>
 
                 <?php if($error): ?>
-                    <div class="alert alert-danger shadow-sm"><i class="bi bi-shield-x"></i> <?php echo $error; ?></div>
+                    <div class="alert alert-danger shadow-sm"><i class="bi bi-shield-x"></i> <?php echo htmlspecialchars($error); ?></div>
                 <?php endif; ?>
 
                 <form action="<?= $this->url('usuarios/eliminar', ['id' => $id_eliminar]); ?>" method="POST">

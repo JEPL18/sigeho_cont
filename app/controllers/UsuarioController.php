@@ -30,6 +30,7 @@ class UsuarioController extends Controller {
             $correo = trim(strtolower($_POST['correo']));
             $rol = $_POST['rol'];
             $password = $_POST['password'];
+            $confirmar_password = isset($_POST['confirmar_password']) ? $_POST['confirmar_password'] : '';
 
             $p1 = "¿Fecha de cumpleaños?";
             $r1_raw = strtolower(trim($_POST['respuesta_seguridad_1']));
@@ -42,8 +43,18 @@ class UsuarioController extends Controller {
 
             if (empty($nombre) || empty($correo) || empty($rol) || empty($password) || empty($r1_raw) || empty($r2_raw) || empty($r3_raw)) {
                 $error = "Todos los campos y respuestas son obligatorios.";
+            } elseif (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\.]+$/u', $nombre)) {
+                $error = "El nombre solo admite letras, espacios y puntos.";
+            } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+                $error = "El correo no tiene un formato válido.";
+            } elseif (!in_array(strtolower($rol), ['administrador', 'asistente'], true)) {
+                $error = "El rol debe ser Administrador o Asistente.";
+            } elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $r1_raw) || !checkdate((int)substr($r1_raw, 5, 2), (int)substr($r1_raw, 8, 2), (int)substr($r1_raw, 0, 4))) {
+                $error = "La fecha de cumpleaños debe ser una fecha válida.";
             } elseif (strlen($password) < 16) {
-                $error = "Por políticas de seguridad, la contraseña debe tener al menos 16 caracteres.";
+                $error = "Por políticas de seguridad (ENISA), la contraseña debe tener al menos 16 caracteres.";
+            } elseif ($password !== $confirmar_password) {
+                $error = "Las contraseñas no coinciden.";
             } else {
                 try {
                     if ($usuario->existeCorreo($correo)) {
@@ -60,7 +71,7 @@ class UsuarioController extends Controller {
                         $this->bitacora("Creó usuario: " . $nombre . " (" . $correo . ")");
                         $success = "Usuario registrado exitosamente.";
                     }
-                } catch(PDOException $e) { $error = "Error DB: " . $e->getMessage(); }
+                } catch(PDOException $e) { error_log("SIGEHO Usuario crear: " . $e->getMessage()); $error = "No se pudo registrar el usuario. Inténtalo de nuevo."; }
             }
         }
 
@@ -86,6 +97,7 @@ class UsuarioController extends Controller {
             $correo = trim(strtolower($_POST['correo']));
             $rol = $_POST['rol'];
             $nueva_password = $_POST['password'];
+            $confirmar_password = isset($_POST['confirmar_password']) ? $_POST['confirmar_password'] : '';
 
             $p1 = "¿Fecha de cumpleaños?";
             $p2 = "¿Nombre del colegio donde estudiaste?";
@@ -97,8 +109,18 @@ class UsuarioController extends Controller {
 
             if (empty($nombre) || empty($correo) || empty($rol)) {
                 $error = "Nombre, correo y rol son obligatorios.";
+            } elseif (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\.]+$/u', $nombre)) {
+                $error = "El nombre solo admite letras, espacios y puntos.";
+            } elseif (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+                $error = "El correo no tiene un formato válido.";
+            } elseif (!in_array(strtolower($rol), ['administrador', 'asistente'], true)) {
+                $error = "El rol debe ser Administrador o Asistente.";
+            } elseif (!empty($r1_raw) && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $r1_raw) || !checkdate((int)substr($r1_raw, 5, 2), (int)substr($r1_raw, 8, 2), (int)substr($r1_raw, 0, 4)))) {
+                $error = "La fecha de cumpleaños debe ser una fecha válida.";
             } elseif (!empty($nueva_password) && strlen($nueva_password) < 16) {
                 $error = "Por políticas de seguridad (ENISA), la contraseña debe tener al menos 16 caracteres.";
+            } elseif (!empty($nueva_password) && $nueva_password !== $confirmar_password) {
+                $error = "Las contraseñas no coinciden.";
             } else {
                 $es_cambio_sensible = !empty($nueva_password) || !empty($r1_raw) || !empty($r2_raw) || !empty($r3_raw);
                 $error_2fa = "";
@@ -108,8 +130,10 @@ class UsuarioController extends Controller {
                         $codigo_2fa = trim($_POST['codigo_2fa'] ?? '');
                         $ga = new PHPGangsta_GoogleAuthenticator();
                         $secret_descifrado = descifrar_secreto($admin_data['2fa_secret']);
-                        if (empty($codigo_2fa) || !$ga->verifyCode($secret_descifrado, $codigo_2fa, 2)) {
-                            $error_2fa = "Para cambiar la contraseña o las respuestas de seguridad debes ingresar un código 2FA válido.";
+                        if (empty($codigo_2fa)) {
+                            $error_2fa = "Debe ingresar su código de autenticación 2FA.";
+                        } elseif (!$ga->verifyCode($secret_descifrado, $codigo_2fa, 2)) {
+                            $error_2fa = "Código 2FA incorrecto o expirado.";
                         }
                     }
                 }
@@ -132,7 +156,7 @@ class UsuarioController extends Controller {
                             $success = "Datos actualizados correctamente.";
                         }
                     }
-                } catch(PDOException $e) { $error = "Error DB: " . $e->getMessage(); }
+                } catch(PDOException $e) { error_log("SIGEHO Usuario actualizar: " . $e->getMessage()); $error = "No se pudo actualizar el usuario. Inténtalo de nuevo."; }
                 }
             }
         }
@@ -243,6 +267,49 @@ class UsuarioController extends Controller {
                 $bitacora->registrar($_SESSION['usuario_id'], "Desbloqueó al usuario ID: " . $id_usuario);
 
                 $this->redirect('usuarios', ['msg' => 'desbloqueado']);
+
+            } catch(PDOException $e) {
+                $this->redirect('usuarios');
+            }
+        } else {
+            $this->redirect('usuarios');
+        }
+    }
+
+    public function bloquear() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('usuarios');
+        }
+
+        if (!isset($_SESSION['usuario_id']) || strtolower($_SESSION['rol']) != 'administrador') {
+            $this->redirect('dashboard');
+        }
+
+        if (isset($_GET['id'])) {
+            $id_usuario = (int)$_GET['id'];
+
+            if ($id_usuario == $_SESSION['usuario_id']) {
+                $this->redirect('usuarios', ['msg' => 'error_bloqueo_propio']);
+            }
+
+            try {
+                $usuario = new Usuario($this->conn);
+                $objetivo = $usuario->find($id_usuario);
+
+                if (!$objetivo) {
+                    $this->redirect('usuarios');
+                }
+
+                if (strtolower($objetivo['rol']) == 'administrador' && $usuario->contarAdminsActivos() <= 1) {
+                    $this->redirect('usuarios', ['msg' => 'error_ultimo_admin']);
+                }
+
+                $usuario->bloquear($id_usuario);
+
+                $bitacora = new Bitacora($this->conn);
+                $bitacora->registrar($_SESSION['usuario_id'], "Bloqueó al usuario ID: " . $id_usuario);
+
+                $this->redirect('usuarios', ['msg' => 'bloqueado']);
 
             } catch(PDOException $e) {
                 $this->redirect('usuarios');

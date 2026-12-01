@@ -34,7 +34,7 @@
                         <?php foreach($entradas as $e): ?>
                         <tr>
                             <td><?= date("d/m/Y H:i", strtotime($e['fecha'])); ?></td>
-                            <td><?= htmlspecialchars($e['usuario'] ?? ('ID ' . $e['usuario_id'])); ?></td>
+                            <td><?= htmlspecialchars($e['usuario'] ?? ($e['usuario_id'] ? 'ID ' . $e['usuario_id'] : 'Sistema')); ?></td>
                             <td><?= htmlspecialchars($e['accion']); ?></td>
                         </tr>
                         <?php endforeach; ?>

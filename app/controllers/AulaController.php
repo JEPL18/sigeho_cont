@@ -26,16 +26,25 @@ class AulaController extends Controller {
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $codigo = trim(strtoupper($_POST['codigo']));
-            $capacidad = (int)$_POST['capacidad'];
+            $capacidad_raw = $_POST['capacidad'] ?? '';
             $estado = $_POST['estado'];
             $recursos_texto = isset($_POST['recursos']) ? trim($_POST['recursos']) : '';
             $items = array_filter(array_map('trim', explode(',', $recursos_texto)));
 
-            if (empty($codigo) || empty($capacidad) || empty($estado)) {
+            if (empty($codigo) || $capacidad_raw === '' || empty($estado)) {
                 $error = "Todos los campos son obligatorios.";
+            } elseif (!preg_match('/^[A-Za-z0-9\-\s]+$/', $codigo)) {
+                $error = "El código solo admite letras, números, guiones y espacios.";
+            } elseif (!preg_match('/^\d+$/', $capacidad_raw) || (int)$capacidad_raw < 1) {
+                $error = "La capacidad debe ser un número mayor que cero.";
+            } elseif (!in_array($estado, ['OPERATIVA', 'INOPERATIVA'], true)) {
+                $error = "El estado debe ser OPERATIVA o INOPERATIVA.";
             } elseif (count($items) > 15) {
                 $error = "Máximo 15 recursos por aula.";
+            } elseif (mb_strlen($recursos_texto, 'UTF-8') > 500) {
+                $error = "Los recursos no pueden superar 500 caracteres.";
             } else {
+                $capacidad = (int)$capacidad_raw;
                 try {
                     if ($aula->existeCodigo($codigo)) {
                         $error = "Ya existe un aula registrada con ese código.";
@@ -46,7 +55,8 @@ class AulaController extends Controller {
                         $recursos_texto = "";
                     }
                 } catch(PDOException $e) {
-                    $error = "Error al guardar: " . $e->getMessage();
+                    error_log("SIGEHO Aula guardar: " . $e->getMessage());
+                    $error = "No se pudo guardar el aula. Inténtalo de nuevo.";
                 }
             }
         }
@@ -71,16 +81,25 @@ class AulaController extends Controller {
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $codigo = trim(strtoupper($_POST['codigo']));
-            $capacidad = (int)$_POST['capacidad'];
+            $capacidad_raw = $_POST['capacidad'] ?? '';
             $estado = $_POST['estado'];
             $recursos_texto = isset($_POST['recursos']) ? trim($_POST['recursos']) : '';
             $items = array_filter(array_map('trim', explode(',', $recursos_texto)));
 
-            if (empty($codigo) || empty($capacidad) || empty($estado)) {
+            if (empty($codigo) || $capacidad_raw === '' || empty($estado)) {
                 $error = "Todos los campos son obligatorios.";
+            } elseif (!preg_match('/^[A-Za-z0-9\-\s]+$/', $codigo)) {
+                $error = "El código solo admite letras, números, guiones y espacios.";
+            } elseif (!preg_match('/^\d+$/', $capacidad_raw) || (int)$capacidad_raw < 1) {
+                $error = "La capacidad debe ser un número mayor que cero.";
+            } elseif (!in_array($estado, ['OPERATIVA', 'INOPERATIVA'], true)) {
+                $error = "El estado debe ser OPERATIVA o INOPERATIVA.";
             } elseif (count($items) > 15) {
                 $error = "Máximo 15 recursos por aula.";
+            } elseif (mb_strlen($recursos_texto, 'UTF-8') > 500) {
+                $error = "Los recursos no pueden superar 500 caracteres.";
             } else {
+                $capacidad = (int)$capacidad_raw;
                 try {
                     if ($aula->existeCodigo($codigo, $id)) {
                         $error = "El código ya pertenece a otra aula.";
@@ -90,7 +109,8 @@ class AulaController extends Controller {
                         $success = "Aula actualizada correctamente.";
                     }
                 } catch(PDOException $e) {
-                    $error = "Error al actualizar: " . $e->getMessage();
+                    error_log("SIGEHO Aula actualizar: " . $e->getMessage());
+                    $error = "No se pudo actualizar el aula. Inténtalo de nuevo.";
                 }
             }
         }

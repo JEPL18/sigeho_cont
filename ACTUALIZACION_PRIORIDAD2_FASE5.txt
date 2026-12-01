@@ -1,0 +1,25 @@
+ACTUALIZACIÓN — PRIORIDAD 2, FASE 5: EXPORTS POR PROFESOR Y POR DEPARTAMENTO (RF-10)
+==================================================================================
+
+Qué cambió:
+- Nueva vista "Horarios por Profesor" (botón "Por Profesor" en la
+  gestión de horarios, visible para todos los usuarios): eliges un
+  profesor y un turno y ves su horario semanal en la misma grilla
+  estilo SIACE del dashboard, con botones Imprimir / Guardar PDF y
+  Exportar Excel. El archivo Excel sale con el nombre del profesor.
+  La grilla muestra materia, sección y aula de cada bloque.
+- Vista "por departamento": como existe un solo departamento
+  (Contaduría), es la lista completa de horarios. Esa lista ahora
+  tiene botones Imprimir / Guardar PDF y Exportar Excel
+  (Horarios_Contaduria.xls) encima de la tabla. Los filtros y el
+  buscador siguen funcionando igual.
+- Esta fase NO necesita migración ni cambia la base de datos: solo
+  son vistas nuevas sobre los horarios que ya existen.
+
+PASOS DE INSTALACIÓN:
+---------------------
+1. Detén Apache y MySQL en el Panel de XAMPP.
+2. Extrae este zip en C:\xampp\htdocs\ reemplazando las carpetas app/
+   y public/ de tu instalación (tu carpeta se llama sigeho_cont).
+3. Arranca Apache y MySQL. Si algo se ve viejo, reinicia Apache.
+4. NO reimportes el esquema completo: perderías tus datos.

@@ -4,8 +4,10 @@ class SeccionController extends Controller {
     public function index() {
         $this->requireLogin();
 
-        $filtro_trayecto = isset($_GET['trayecto']) ? (int)$_GET['trayecto'] : 0;
-        $filtro_trimestre = isset($_GET['trimestre']) ? (int)$_GET['trimestre'] : 0;
+        $filtro_trayecto = -1;
+        if (isset($_GET['trayecto']) && $_GET['trayecto'] !== '' && preg_match('/^\d+$/', $_GET['trayecto']) && (int)$_GET['trayecto'] <= 4) { $filtro_trayecto = (int)$_GET['trayecto']; }
+        $filtro_trimestre = 0;
+        if (isset($_GET['trimestre']) && $_GET['trimestre'] !== '' && preg_match('/^\d+$/', $_GET['trimestre']) && (int)$_GET['trimestre'] >= 1 && (int)$_GET['trimestre'] <= 3) { $filtro_trimestre = (int)$_GET['trimestre']; }
 
         $seccion = new Seccion($this->conn);
         $secciones = $seccion->filtrar($filtro_trayecto, $filtro_trimestre);
@@ -28,13 +30,23 @@ class SeccionController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $codigo = trim(strtoupper($_POST['codigo']));
             $trayecto = $_POST['trayecto'];
-            $trimestre = (int)$_POST['trimestre'];
-            $cantidad_alumnos = (int)$_POST['cantidad_alumnos'];
+            $trimestre_raw = $_POST['trimestre'] ?? '';
+            $cantidad_raw = $_POST['cantidad_alumnos'] ?? '';
 
-            if (empty($codigo) || $trayecto === '' || empty($trimestre) || empty($cantidad_alumnos)) {
+            if (empty($codigo) || $trayecto === '' || $trimestre_raw === '' || $cantidad_raw === '') {
                 $error = "Todos los campos son obligatorios.";
+            } elseif (!preg_match('/^[A-Za-z0-9\-]+$/', $codigo)) {
+                $error = "El código solo admite letras, números y guiones.";
+            } elseif (!preg_match('/^\d+$/', $trayecto) || (int)$trayecto < 0 || (int)$trayecto > 4) {
+                $error = "El trayecto debe estar entre Inicial (0) y 4.";
+            } elseif (!preg_match('/^\d+$/', $trimestre_raw) || (int)$trimestre_raw < 1 || (int)$trimestre_raw > 3) {
+                $error = "El trimestre debe estar entre 1 y 3.";
+            } elseif (!preg_match('/^\d+$/', $cantidad_raw) || (int)$cantidad_raw < 1 || (int)$cantidad_raw > 100) {
+                $error = "La matrícula por sección debe estar entre 1 y 100 alumnos.";
             } else {
                 $trayecto = (int)$trayecto;
+                $trimestre = (int)$trimestre_raw;
+                $cantidad_alumnos = (int)$cantidad_raw;
                 try {
                     if ($seccion->existeCodigo($codigo)) {
                         $error = "Ya existe una sección registrada con ese código.";
@@ -44,7 +56,8 @@ class SeccionController extends Controller {
                         $success = "Sección registrada correctamente.";
                     }
                 } catch(PDOException $e) {
-                    $error = "Error al guardar: " . $e->getMessage();
+                    error_log("SIGEHO Seccion guardar: " . $e->getMessage());
+                    $error = "No se pudo guardar la sección. Inténtalo de nuevo.";
                 }
             }
         }
@@ -69,13 +82,23 @@ class SeccionController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $codigo = trim(strtoupper($_POST['codigo']));
             $trayecto = $_POST['trayecto'];
-            $trimestre = (int)$_POST['trimestre'];
-            $cantidad_alumnos = (int)$_POST['cantidad_alumnos'];
+            $trimestre_raw = $_POST['trimestre'] ?? '';
+            $cantidad_raw = $_POST['cantidad_alumnos'] ?? '';
 
-            if (empty($codigo) || $trayecto === '' || empty($trimestre) || empty($cantidad_alumnos)) {
+            if (empty($codigo) || $trayecto === '' || $trimestre_raw === '' || $cantidad_raw === '') {
                 $error = "Todos los campos son obligatorios.";
+            } elseif (!preg_match('/^[A-Za-z0-9\-]+$/', $codigo)) {
+                $error = "El código solo admite letras, números y guiones.";
+            } elseif (!preg_match('/^\d+$/', $trayecto) || (int)$trayecto < 0 || (int)$trayecto > 4) {
+                $error = "El trayecto debe estar entre Inicial (0) y 4.";
+            } elseif (!preg_match('/^\d+$/', $trimestre_raw) || (int)$trimestre_raw < 1 || (int)$trimestre_raw > 3) {
+                $error = "El trimestre debe estar entre 1 y 3.";
+            } elseif (!preg_match('/^\d+$/', $cantidad_raw) || (int)$cantidad_raw < 1 || (int)$cantidad_raw > 100) {
+                $error = "La matrícula por sección debe estar entre 1 y 100 alumnos.";
             } else {
                 $trayecto = (int)$trayecto;
+                $trimestre = (int)$trimestre_raw;
+                $cantidad_alumnos = (int)$cantidad_raw;
                 try {
                     if ($seccion->existeCodigo($codigo, $id)) {
                         $error = "Este código ya pertenece a otra sección.";
@@ -85,7 +108,8 @@ class SeccionController extends Controller {
                         $success = "Sección actualizada correctamente.";
                     }
                 } catch(PDOException $e) {
-                    $error = "Error al actualizar: " . $e->getMessage();
+                    error_log("SIGEHO Seccion actualizar: " . $e->getMessage());
+                    $error = "No se pudo actualizar la sección. Inténtalo de nuevo.";
                 }
             }
         }
@@ -137,7 +161,7 @@ class SeccionController extends Controller {
         $matricula = 0;
         $capacidad = 0;
         $aula_id = 0;
-        $trayecto = 0;
+        $trayecto = -1;
         $trimestre = 0;
         $prefijo = '';
 
@@ -146,12 +170,15 @@ class SeccionController extends Controller {
             if ($accion === 'aplicar') {
                 $matricula = (int)($_POST['matricula'] ?? 0);
                 $capacidad = (int)($_POST['capacidad'] ?? 0);
-                $trayecto = (int)($_POST['trayecto'] ?? 0);
-                $trimestre = (int)($_POST['trimestre'] ?? 0);
+                $trayecto_raw = $_POST['trayecto'] ?? '';
+                $trimestre_raw = $_POST['trimestre'] ?? '';
                 $prefijo = trim($_POST['prefijo'] ?? '');
-                if ($matricula <= 0 || $capacidad <= 0 || $trayecto <= 0 || $trimestre <= 0 || $prefijo === '' || strlen($prefijo) > 10 || !preg_match('/^[A-Za-z0-9]+$/', $prefijo)) {
+                if ($matricula <= 0 || $capacidad <= 0 || $trayecto_raw === '' || !preg_match('/^\d+$/', $trayecto_raw) || (int)$trayecto_raw > 4 || $trimestre_raw === '' || !preg_match('/^\d+$/', $trimestre_raw) || (int)$trimestre_raw < 1 || (int)$trimestre_raw > 3 || $prefijo === '' || strlen($prefijo) > 10 || !preg_match('/^[A-Za-z0-9]+$/', $prefijo)) {
                     $error = "Para crear las secciones hacen falta matrícula, capacidad, trayecto, trimestre y prefijo válidos.";
                 } else {
+                    $trayecto = (int)$trayecto_raw;
+                    $trimestre = (int)$trimestre_raw;
+                    $capacidad = min($capacidad, 100);
                     $sugerencia = $seccion->sugerirCantidad($matricula, $capacidad);
                     if ($sugerencia === null) {
                         $error = "Matrícula y capacidad deben ser mayores que cero.";
@@ -161,7 +188,8 @@ class SeccionController extends Controller {
                             $this->bitacora("Creó " . count($creadas) . " secciones sugeridas: " . implode(', ', $creadas));
                             $this->redirect('secciones', ['msg' => 'secciones_creadas', 'n' => count($creadas)]);
                         } catch(PDOException $e) {
-                            $error = "Error al crear: " . $e->getMessage();
+                            error_log("SIGEHO Seccion crear sugeridas: " . $e->getMessage());
+                            $error = "No se pudieron crear las secciones. Inténtalo de nuevo.";
                         }
                     }
                 }
@@ -184,6 +212,7 @@ class SeccionController extends Controller {
                     if ($matricula <= 0 || $capacidad <= 0) {
                         $error = "Indica una matrícula proyectada y una capacidad por sección mayores que cero.";
                     } else {
+                        $capacidad = min($capacidad, 100);
                         $sugerencia = $seccion->sugerirCantidad($matricula, $capacidad);
                     }
                 }

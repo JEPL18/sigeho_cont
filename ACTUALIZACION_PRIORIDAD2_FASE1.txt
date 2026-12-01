@@ -1,0 +1,20 @@
+ACTUALIZACIÓN — PRIORIDAD 2, FASE 1: ERROR 403 REAL
+================================================
+
+Qué cambió:
+- Antes, cuando un usuario sin permiso (por ejemplo, un asistente)
+  intentaba entrar a una función de administrador, el sistema lo
+  redirigía al dashboard sin explicar nada.
+- Ahora: sin sesión, sigue yendo al login; logueado pero sin permiso,
+  ve una página 403 "Acceso denegado" con botón para volver al
+  dashboard. La lectura sigue igual: el asistente puede ver las
+  listas, solo no puede crear, editar ni borrar.
+- Este es el mismo criterio que ya usa el rechazo por falta de
+  token CSRF.
+
+Instalación:
+1. Detén Apache en el Panel de XAMPP.
+2. Extrae este zip en C:\xampp\htdocs\ reemplazando las carpetas app/
+   y public/ de tu instalación (tu carpeta se llama sigeho_cont).
+3. Arranca Apache. Si algo se ve viejo, reinicia Apache.
+4. No hace falta ningún SQL ni se tocan tus datos.

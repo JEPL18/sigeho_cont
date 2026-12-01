@@ -1,0 +1,24 @@
+ACTUALIZACIÓN — TIEMPO DE SESIÓN: 10 MINUTOS POR INACTIVIDAD
+================================================================================
+
+Qué cambió:
+- La sesión ahora expira a los 10 minutos sin actividad. El servidor
+  anota la hora de cada petición de un usuario con sesión iniciada;
+  si la siguiente petición llega más de 10 minutos después, la
+  sesión se destruye y el usuario vuelve al login con el aviso
+  "Tu sesión expiró por 10 minutos de inactividad".
+- Cada petición con actividad reinicia el conteo (ventana deslizante):
+  mientras uses el sistema, la sesión no se corta.
+- La limpieza de sesiones viejas en el servidor también quedó en
+  10 minutos (gc_maxlifetime).
+- No cambia nada más: ni claves, ni 2FA, ni roles, ni la base de
+  datos. Si quieres otro tiempo después, es un solo número en
+  public/index.php (SESION_MAX_INACTIVIDAD, en segundos).
+
+PASOS DE INSTALACIÓN:
+---------------------
+1. Detén Apache y MySQL en el Panel de XAMPP.
+2. Extrae este zip en C:\xampp\htdocs\ reemplazando las carpetas app/
+   y public/ de tu instalación (tu carpeta se llama sigeho_cont).
+3. Arranca Apache y MySQL. Si algo se ve viejo, reinicia Apache.
+4. NO reimportes el esquema completo: perderías tus datos.

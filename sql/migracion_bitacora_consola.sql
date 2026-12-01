@@ -1,0 +1,1 @@
+ALTER TABLE bitacora MODIFY usuario_id INT DEFAULT NULL;

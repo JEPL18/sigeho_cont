@@ -59,10 +59,13 @@ class Usuario {
     }
 
     public function verificarRespuestasSeguridad($correo, $r1, $r2, $r3) {
-
-        $stmt = $this->conn->prepare("SELECT id FROM usuarios WHERE correo = ? AND respuesta_seguridad_1 = ? AND respuesta_seguridad_2 = ? AND respuesta_seguridad_3 = ?");
-        $stmt->execute([$correo, $r1, $r2, $r3]);
-        return $stmt->rowCount() > 0;
+        $stmt = $this->conn->prepare("SELECT respuesta_seguridad_1, respuesta_seguridad_2, respuesta_seguridad_3 FROM usuarios WHERE correo = ? LIMIT 1");
+        $stmt->execute([$correo]);
+        $fila = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (empty($fila) || empty($fila['respuesta_seguridad_1']) || empty($fila['respuesta_seguridad_2']) || empty($fila['respuesta_seguridad_3'])) {
+            return false;
+        }
+        return password_verify($r1, $fila['respuesta_seguridad_1']) && password_verify($r2, $fila['respuesta_seguridad_2']) && password_verify($r3, $fila['respuesta_seguridad_3']);
     }
 
     public function create($nombre, $correo, $rol, $pass_hash, $p1, $r1_hash, $p2, $r2_hash, $p3, $r3_hash) {
@@ -106,6 +109,17 @@ class Usuario {
     public function desbloquear($id) {
         $stmt = $this->conn->prepare("UPDATE usuarios SET bloqueado = 0, intentos = 0 WHERE id = ?");
         $stmt->execute([$id]);
+    }
+
+    public function bloquear($id) {
+        $stmt = $this->conn->prepare("UPDATE usuarios SET bloqueado = 1 WHERE id = ?");
+        $stmt->execute([$id]);
+    }
+
+    public function contarAdminsActivos() {
+        $stmt = $this->conn->prepare("SELECT COUNT(*) FROM usuarios WHERE LOWER(rol) = 'administrador' AND bloqueado = 0");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
     }
 
     public function resetearIntentos($id) {

@@ -92,6 +92,26 @@
                 </div>
             </div>
         </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="ayudaH9">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayudaC9" aria-expanded="false" aria-controls="ayudaC9">Reporte semanal por profesor</button>
+            </h2>
+            <div id="ayudaC9" class="accordion-collapse collapse" role="region" aria-labelledby="ayudaH9" data-bs-parent="#ayudaAccordion">
+                <div class="accordion-body">
+                    En Horarios, el botón Reporte semanal muestra la cuadrícula de un profesor para una semana del trimestre, con la fecha de cada día y el total de horas de la semana. Se puede elegir 1 semana o 2 semanas y se imprime o se exporta a Excel igual que el horario por profesor. La semana se calcula desde la fecha de inicio del lapso en Configuración.
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="ayudaH10">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ayudaC10" aria-expanded="false" aria-controls="ayudaC10">Reporte por aula</button>
+            </h2>
+            <div id="ayudaC10" class="accordion-collapse collapse" role="region" aria-labelledby="ayudaH10" data-bs-parent="#ayudaAccordion">
+                <div class="accordion-body">
+                    En Horarios, el botón Reporte por aula muestra la cuadrícula de un aula para una semana del trimestre, con la fecha de cada día: en cada casilla va la materia, la sección y el profesor que usan el aula a esa hora, y debajo el total de horas ocupadas de la semana. Se puede elegir 1 semana o 2 semanas y se imprime o se exporta a Excel igual que el reporte semanal por profesor. La semana se calcula desde la fecha de inicio del lapso en Configuración.
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="mt-4">

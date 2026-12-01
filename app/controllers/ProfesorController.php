@@ -46,6 +46,12 @@ class ProfesorController extends Controller {
 
             if (empty($cedula) || empty($nombre) || empty($estado)) {
                 $error = "Todos los campos son obligatorios.";
+            } elseif (!preg_match('/^\d{7,8}$/', $cedula)) {
+                $error = "La cédula debe tener 7 u 8 números, sin puntos ni letras.";
+            } elseif (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\.]+$/u', $nombre)) {
+                $error = "El nombre solo admite letras, espacios y puntos.";
+            } elseif (!in_array($estado, ['ACTIVO', 'INACTIVO'], true)) {
+                $error = "El estado debe ser ACTIVO o INACTIVO.";
             } else {
                 try {
                     if ($profesor->existeCedula($cedula)) {
@@ -61,7 +67,8 @@ class ProfesorController extends Controller {
                         $mat_seleccionadas = [];
                     }
                 } catch(PDOException $e) {
-                    $error = "Error al guardar: " . $e->getMessage();
+                    error_log("SIGEHO Profesor guardar: " . $e->getMessage());
+                    $error = "No se pudo guardar el docente. Inténtalo de nuevo.";
                 }
             }
         }
@@ -105,6 +112,12 @@ class ProfesorController extends Controller {
 
             if (empty($cedula) || empty($nombre) || empty($estado)) {
                 $error = "Todos los campos son obligatorios.";
+            } elseif (!preg_match('/^\d{7,8}$/', $cedula)) {
+                $error = "La cédula debe tener 7 u 8 números, sin puntos ni letras.";
+            } elseif (!preg_match('/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s\.]+$/u', $nombre)) {
+                $error = "El nombre solo admite letras, espacios y puntos.";
+            } elseif (!in_array($estado, ['ACTIVO', 'INACTIVO'], true)) {
+                $error = "El estado debe ser ACTIVO o INACTIVO.";
             } else {
                 try {
                     if ($profesor->existeCedula($cedula, $id)) {
@@ -118,7 +131,8 @@ class ProfesorController extends Controller {
                         $success = "Datos del docente actualizados correctamente.";
                     }
                 } catch(PDOException $e) {
-                    $error = "Error al actualizar: " . $e->getMessage();
+                    error_log("SIGEHO Profesor actualizar: " . $e->getMessage());
+                    $error = "No se pudo actualizar el docente. Inténtalo de nuevo.";
                 }
             }
         } else {

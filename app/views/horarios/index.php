@@ -8,6 +8,12 @@ $es_admin = (strtolower($_SESSION['rol']) == 'administrador');
         <a href="<?= $this->url('horarios/porProfesor'); ?>" class="btn btn-outline-secondary" aria-label="Ver horarios por profesor">
             <i class="bi bi-person-lines-fill"></i> Por Profesor
         </a>
+        <a href="<?= $this->url('horarios/reporteSemanal'); ?>" class="btn btn-outline-secondary" aria-label="Ver reporte semanal por profesor">
+            <i class="bi bi-file-earmark-text"></i> Reporte semanal
+        </a>
+        <a href="<?= $this->url('horarios/reporteAula'); ?>" class="btn btn-outline-secondary" aria-label="Ver reporte por aula">
+            <i class="bi bi-door-open"></i> Reporte por aula
+        </a>
         <?php if($es_admin): ?>
             <a href="<?= $this->url('horarios/sugerir'); ?>" class="btn btn-outline-danger" aria-label="Sugerir huecos libres">
                 <i class="bi bi-lightbulb"></i> Sugerir Huecos

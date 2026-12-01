@@ -30,8 +30,9 @@ $es_admin = (isset($_SESSION['rol']) && strtolower($_SESSION['rol']) == 'adminis
         <label class="form-label fw-bold small mb-1">Trayecto</label>
         <select name="trayecto" class="form-select shadow-sm" onchange="this.form.submit()" aria-label="Filtrar por trayecto">
             <option value="">Todos</option>
+            <option value="0" <?= (($filtro_trayecto ?? -1) == 0) ? 'selected' : ''; ?>>Trayecto Inicial</option>
             <?php for ($t = 1; $t <= 4; $t++): ?>
-                <option value="<?= $t; ?>" <?= (($filtro_trayecto ?? 0) == $t) ? 'selected' : ''; ?>>Trayecto <?= $t; ?></option>
+                <option value="<?= $t; ?>" <?= (($filtro_trayecto ?? -1) == $t) ? 'selected' : ''; ?>>Trayecto <?= $t; ?></option>
             <?php endfor; ?>
         </select>
     </div>

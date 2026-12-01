@@ -16,8 +16,8 @@ $dias = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
 
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-4">
-        <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo $error; ?></div><?php endif; ?>
-        <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo $success; ?></div><?php endif; ?>
+        <?php if($error): ?><div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+        <?php if($success): ?><div class="alert alert-success" role="alert"><?php echo htmlspecialchars($success); ?></div><?php endif; ?>
 
         <form action="<?= $form_action; ?>" method="POST">
     <?= csrf_field() ?>
@@ -30,7 +30,7 @@ $dias = ['Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'];
                             $texto_tray = ($s['trayecto'] == 0) ? 'Inicial' : 'T'.$s['trayecto'];
                         ?>
                             <option value="<?= $s['id']; ?>" data-alumnos="<?= $s['cantidad_alumnos']; ?>" <?= (!$es_nuevo && $datos['seccion_id'] == $s['id']) ? 'selected' : ''; ?>>
-                                <?= $texto_tray . " - " . $s['codigo'] . " (" . $s['cantidad_alumnos'] . " Alumnos)"; ?>
+                                <?= $texto_tray . " - " . htmlspecialchars($s['codigo']) . " (" . $s['cantidad_alumnos'] . " Alumnos)"; ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
